@@ -51,6 +51,7 @@ export function HabitCard({ habit, week, today, selected, markedDays, schedule, 
             selected={day === selected}
             marked={markedDays.has(day)}
             scheduled={isScheduled(habit, day)}
+            beforeStart={day < habit.createdAt}
             onToggle={() => onToggle(day)}
           />
         ))}

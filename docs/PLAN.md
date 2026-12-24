@@ -112,8 +112,9 @@ Una notificación local programada no puede evaluar una condición al dispararse
 en segundo plano no es fiable en ninguna de las dos plataformas. Por eso se replanifica cada vez
 que cambia el estado:
 
-1. Al abrir la app o marcar algo, se cancelan las notificaciones pendientes.
-2. Se programan los próximos 14 días con el texto ya calculado (hoy a las 22:00, mañana a las
+1. Al abrir la app o marcar algo, se compara lo programado con el plan nuevo y se cambia solo lo
+   distinto, por orden de fecha. Si la app se cierra a medias, los avisos lejanos siguen ahí.
+2. El plan cubre los próximos 14 días con el texto ya calculado (hoy a las 22:00, mañana a las
    9:00 "llevas 1 día", pasado "llevas 2 días"…) y los finales de semana y de mes y los
    recordatorios propios de los próximos 62.
 3. Si el usuario marca hoy, desaparece la de las 22:00 y la secuencia se recalcula.
@@ -129,7 +130,10 @@ Los días en que no toca ningún hábito ni avisan ni cuentan como días sin mar
 
 Restricciones:
 
-- **iOS** admite 64 notificaciones pendientes; se programan las 60 más próximas.
+- **iOS** admite 64 notificaciones pendientes; se programan las 60 más próximas. Con varias horas
+  propias se acaban antes de los 62 días, y un fin de mes lejano puede no caber.
+- **Android** admite 500 alarmas por aplicación; se programan hasta 400.
+- En las dos, el último aviso con hora propia pide abrir la app para seguir recibiéndolos.
 - **Android 13+** exige pedir el permiso `POST_NOTIFICATIONS`.
 - **Android 13+** da el permiso por denegado aunque nunca se haya pedido. Por eso la app recuerda si ya
   lo ha pedido (`deviceState`), fuera de los datos del usuario.
@@ -235,7 +239,7 @@ cambiar una regla no afecta a las pantallas.
 | Racha, hábito mensual | Meses naturales seguidos que llegan al mínimo |
 | Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |
 | Lo que aún se puede cumplir | Hoy, la semana y el mes en curso nunca rompen una racha ni bajan el cumplimiento |
-| Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito. Los mensuales cuentan los meses completos que tocan ese periodo |
+| Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito. Las marcas anteriores a su creación suman, pero los demás días previos no son fallos. Los mensuales cuentan los meses completos que tocan ese periodo |
 | Cuándo se pide un hábito mensual | Entra en "Te falta" al acercarse fin de mes: la última semana si falta una vez, antes si faltan más |
 | Aviso de la mañana | Desde el primer día sin marcar, y al terminar la semana o el mes si falta algo |
 | "Sin marcar" | Ningún hábito marcado ese día |

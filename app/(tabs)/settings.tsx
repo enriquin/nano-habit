@@ -140,7 +140,7 @@ export default function SettingsScreen() {
         <SwitchRow
           label="Recordatorio de la noche"
           time={settings.nightTime}
-          detail="Si te falta algo por marcar"
+          detail="Si ese día no has marcado nada"
           value={settings.nightEnabled}
           onChange={(nightEnabled) => repository.updateSettings({ nightEnabled })}
           onPressTime={() => setEditingTime('nightTime')}
@@ -207,7 +207,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-        Tus hábitos se guardan solo en este dispositivo · v{Constants.expoConfig?.version}
+        Sin cuentas ni servidores nuestros · v{Constants.expoConfig?.version}
       </Text>
 
       <Sheet content={sheet} onClose={() => setSheet(null)} />

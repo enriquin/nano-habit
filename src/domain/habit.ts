@@ -60,17 +60,20 @@ export function isScheduled(habit: Pick<Habit, 'scheduleType' | 'scheduleDays'>,
   return habit.scheduleType !== 'days' || habit.scheduleDays.includes(weekdayOf(day));
 }
 
-/** El hábito cuenta desde que se creó, o desde antes si el usuario marcó días anteriores. */
+/** Primer día con algo que contar: el de creación, o uno anterior si el usuario lo marcó. */
 export function startOf(habit: Habit, marks: Marks): Day {
   let start = habit.createdAt;
   for (const day of daysOf(marks, habit.id)) if (day < start) start = day;
   return start;
 }
 
-/** Devuelve un predicado: ¿el hábito existía ya ese día y seguía sin archivar? */
+/**
+ * Devuelve un predicado: ¿cuenta ese día para el hábito? Cuentan los días desde que se creó hasta que
+ * se archiva. De los anteriores, solo los marcados: suman, pero los demás no son fallos.
+ */
 export function activeDays(habit: Habit, marks: Marks): (day: Day) => boolean {
-  const start = startOf(habit, marks);
-  return (day) => day >= start && (habit.archivedAt === null || day < habit.archivedAt);
+  const days = daysOf(marks, habit.id);
+  return (day) => (day >= habit.createdAt || days.has(day)) && (habit.archivedAt === null || day < habit.archivedAt);
 }
 
 /** Días de la semana o del mes de `day`, según la periodicidad. */

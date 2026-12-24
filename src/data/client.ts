@@ -15,7 +15,7 @@ const DATABASE_NAME = 'nano-habit.db';
  */
 export async function openRepository(directory: string = defaultDatabaseDirectory): Promise<Repository> {
   const client = await openDatabaseAsync(DATABASE_NAME, undefined, directory);
-  await client.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  await client.execAsync('PRAGMA journal_mode = WAL;');
   const db = drizzle(client) as unknown as Database;
   await migrate(db);
   return new Repository(db);

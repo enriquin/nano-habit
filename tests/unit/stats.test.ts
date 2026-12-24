@@ -16,6 +16,16 @@ describe('cumplimiento', () => {
     expect(measure(habit({ createdAt: '2026-12-23' }), [], 16)).toEqual({ done: 0, expected: 1 });
   });
 
+  it('marcar días anteriores a la creación suma, pero no crea fallos', () => {
+    const daily = habit({ createdAt: '2026-12-22' });
+    const done = ['2026-12-22', '2026-12-23', '2026-12-24'];
+    expect(measure(daily, done, 16)).toEqual({ done: 3, expected: 3 });
+    expect(measure(daily, ['2026-12-17', ...done], 16)).toEqual({ done: 4, expected: 4 });
+
+    const weekly = habit({ scheduleType: 'weekly', timesPerPeriod: 3, createdAt: '2026-12-22' });
+    expect(measure(weekly, ['2026-12-17', ...done], 16)).toEqual({ done: 4, expected: 4 });
+  });
+
   it('en días concretos ignora los que no tocan', () => {
     const lxv = habit({ scheduleType: 'days', scheduleDays: [1, 3, 5] });
     expect(measure(lxv, ['2026-12-21', '2026-12-22'])).toEqual({ done: 1, expected: 2 });
@@ -92,6 +102,11 @@ describe('tabla de días por hábitos', () => {
       ['2026-11-30', '2026-11-01', 30],
       ['2026-10-31', '2026-10-30', 2],
     ]);
+  });
+
+  it('llega hasta una marca anterior a la creación sin dar por fallados los días intermedios', () => {
+    const [rows] = historyGrid([habit({ createdAt: '2026-12-23' })], marksOf({ 1: ['2026-12-21'] }), TODAY);
+    expect(rows.map(({ cells }) => cells[0])).toEqual(['open', 'open', 'off', 'done']);
   });
 
   it('distingue lo hecho, lo que quedó sin hacer y lo que no tocaba', () => {

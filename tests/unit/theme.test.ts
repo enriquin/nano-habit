@@ -29,6 +29,11 @@ describe.each(['light', 'dark'] as const)('tema %s', (scheme) => {
     expect(contrast(colors.onAccent, hex)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(habitColors)('con $label, una celda marcada y una barra se distinguen de las vacías', ({ hex }) => {
+    expect(contrast(inkFor(hex, scheme), colors.surfaceRaised)).toBeGreaterThanOrEqual(3);
+    expect(contrast(inkFor(hex, scheme), colors.track)).toBeGreaterThanOrEqual(3);
+  });
+
   it('el texto sobre el acento es legible', () => {
     expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(4.5);
   });

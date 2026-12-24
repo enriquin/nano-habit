@@ -1,5 +1,5 @@
 import { addDays, type Day, type Weekday } from './day';
-import { activeDays, countIn, daysOf, isPeriodic, isScheduled, periodOf, type Habit, type Marks, type PeriodType } from './habit';
+import { activeDays, countIn, daysOf, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
 
 /**
  * Definición de racha:
@@ -67,6 +67,9 @@ export function periodTarget(habit: Habit, period: Day[], isActive: (day: Day) =
 /**
  * Racha general: días seguidos con al menos una marca de cualquier hábito. Un día sin marcas solo
  * la rompe si incumplió algo: tocaba un hábito, o la semana o el mes de uno periódico ya no puede cumplirse.
+ *
+ * Antes de crear el primer hábito no se exigía nada, pero los huecos entre marcas añadidas a posteriori
+ * la rompen igual: si no, una marca antigua suelta alargaría la racha.
  */
 export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWeekday: Weekday): Streak {
   const marked = new Set<Day>();
@@ -74,8 +77,11 @@ export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWe
   const start = firstMark(marked);
   if (!start || start > today) return NO_STREAK;
 
+  const firstCreated = habits.map(({ createdAt }) => createdAt).reduce((a, b) => (a < b ? a : b));
   const failsOn = habits.map((habit) => {
-    const isActive = activeDays(habit, marks);
+    const counts = activeDays(habit, marks);
+    const from = startOf(habit, marks);
+    const isActive = (day: Day) => counts(day) || (day >= from && day < firstCreated);
     const type = habit.scheduleType;
     if (!isPeriodic(type)) return (day: Day) => isActive(day) && isScheduled(habit, day);
     const days = daysOf(marks, habit.id);

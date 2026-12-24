@@ -110,6 +110,23 @@ describe('racha general', () => {
     expect(overallStreak(twice, marksOf({ 1: ['2026-11-10', '2026-12-20'] }), TODAY, 1).current).toBe(1);
   });
 
+  it('una marca suelta anterior al primer hábito no alarga la racha ni la rompe', () => {
+    const habits = [habit({ createdAt: '2026-12-22' })];
+    const recent = ['2026-12-22', '2026-12-23', '2026-12-24'];
+    expect(overallStreak(habits, marksOf({ 1: ['2026-12-17', ...recent] }), TODAY, 1).current).toBe(3);
+    expect(overallStreak(habits, marksOf({ 1: ['2026-12-21', ...recent] }), TODAY, 1).current).toBe(4);
+  });
+
+  it('añadir marcas antiguas a un hábito nuevo no rompe la racha de los demás', () => {
+    const habits = [
+      habit({ id: 1, createdAt: '2026-12-01', scheduleType: 'days', scheduleDays: [1, 3, 5] }),
+      habit({ id: 2, createdAt: '2026-12-24' }),
+    ];
+    const lxv = ['2026-12-16', '2026-12-18', '2026-12-21', '2026-12-23'];
+    expect(overallStreak(habits, marksOf({ 1: lxv }), TODAY, 1).current).toBe(4);
+    expect(overallStreak(habits, marksOf({ 1: lxv, 2: ['2026-12-17'] }), TODAY, 1).current).toBe(5);
+  });
+
   it('archivar un hábito conserva su histórico y deja de exigirlo', () => {
     const archived = [habit({ archivedAt: '2026-12-23' })];
     expect(overallStreak(archived, marksOf({ 1: ['2026-12-21', '2026-12-22'] }), TODAY, 1).current).toBe(2);

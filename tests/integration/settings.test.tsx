@@ -90,7 +90,7 @@ it('el primer día de la semana cambia la pantalla Hoy', async () => {
   expect(screen.getByRole('button', { name: 'Primer día de la semana: Domingo' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByLabelText('Hoy, pestaña 1 de 3'));
-  expect(await screen.findByLabelText('Lectura, domingo 20, pendiente')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Lectura, domingo 20, antes de empezar')).toBeOnTheScreen();
 });
 
 it('cambia el tema', async () => {

@@ -55,7 +55,7 @@ it('deja corregir días pasados, pero no marcar futuros ni días que no tocan', 
 
   expect(screen.getByLabelText('Lectura, viernes 25, día futuro')).toBeDisabled();
   expect(screen.getByLabelText('Lectura, martes 22, no toca')).toBeDisabled();
-  await press('Lectura, lunes 21, pendiente');
+  await press('Lectura, lunes 21, antes de empezar');
   expect(repository.marks().get(id)).toEqual(new Set(['2026-12-21']));
 });
 
@@ -169,7 +169,7 @@ it('crea un hábito mensual y sigue lo que lleva el mes', async () => {
   await pressButton('Crear hábito');
 
   expect(await screen.findByText('0 de 2 este mes · Aún sin racha')).toBeOnTheScreen();
-  await press('Voluntariado, martes 22, pendiente');
+  await press('Voluntariado, martes 22, antes de empezar');
   await press('Voluntariado, jueves 24, pendiente');
   expect(screen.getByText('2 de 2 este mes · Llevas 1 mes en racha')).toBeOnTheScreen();
 });

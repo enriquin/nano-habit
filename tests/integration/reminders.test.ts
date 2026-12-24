@@ -1,5 +1,6 @@
 import { toDay } from '@/domain/day';
 import type { Reminder } from '@/domain/reminders';
+import { crashReporter } from '@/platform/crashReporter';
 import { ReminderSync } from '@/platform/reminderSync';
 
 import { openTestRepository } from '../helpers/database';
@@ -96,6 +97,7 @@ it('se recupera de un fallo del sistema en el siguiente cambio', async () => {
   repository.createHabit(draft(), TODAY);
   await sync.refresh();
   expect(warn).toHaveBeenCalled();
+  expect(crashReporter.report).toHaveBeenCalledWith(new Error('fallo del sistema'));
 
   port.replaceAll = replaceAll;
   await sync.refresh();

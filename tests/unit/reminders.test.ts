@@ -1,16 +1,18 @@
 import { toDay } from '@/domain/day';
 import type { Habit, Marks } from '@/domain/habit';
-import { describeTonight, MAX_REMINDERS, planReminders, REMINDER_DAYS } from '@/domain/reminders';
+import { describeTonight, LAST_TIMED_BODY, PLAN_DAYS, planReminders, REMINDER_DAYS } from '@/domain/reminders';
 import { defaultSettings, type Settings } from '@/domain/settings';
 
 import { habit, marksOf } from '../helpers/habits';
 
 const at = (hours: number, minutes = 0) => new Date(2026, 11, 24, hours, minutes); // jueves 24
 const none = marksOf({});
+const IOS = 60;
+const ANDROID = 400;
 
 function plan(options: { habits?: Habit[]; marks?: Marks; now?: Date; settings?: Partial<Settings> } = {}) {
   const { habits = [habit({ createdAt: '2026-12-24' })], marks = none, now = at(12), settings } = options;
-  return planReminders({ habits, marks, now, settings: { ...defaultSettings, ...settings } }).map(
+  return planReminders({ habits, marks, now, settings: { ...defaultSettings, ...settings } }, IOS).map(
     ({ at: date, title }) => `${toDay(date).slice(5)} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')} ${title}`,
   );
 }
@@ -95,7 +97,7 @@ it('mezcla frecuencias: cada día avisa solo de lo que corresponde', () => {
     habit({ id: 3, name: 'Ahorrar', scheduleType: 'monthly', timesPerPeriod: 1 }),
   ];
   const text = (day: string, marks = none) =>
-    planReminders({ habits, marks, now: new Date(2026, 11, 26, 12), settings: defaultSettings })
+    planReminders({ habits, marks, now: new Date(2026, 11, 26, 12), settings: defaultSettings }, IOS)
       .filter(({ at: date }) => toDay(date) === day)
       .map(({ title, body }) => `${title} | ${body}`);
 
@@ -157,14 +159,14 @@ it('nunca llega a los 64 avisos pendientes que admite iOS', () => {
     habit({ id: 3, scheduleType: 'monthly', timesPerPeriod: 1 }),
   ];
   for (let day = 0; day < 31; day++) {
-    const reminders = planReminders({ habits, marks: none, now: new Date(2026, 11, 24 + day), settings: defaultSettings });
+    const reminders = planReminders({ habits, marks: none, now: new Date(2026, 11, 24 + day), settings: defaultSettings }, IOS);
     expect(reminders.length).toBeLessThanOrEqual(46);
   }
 
   // Con muchas horas distintas se quedan las más próximas, en orden.
   const timed = Array.from({ length: 6 }, (_, i) => habit({ id: 10 + i, reminderTime: `1${i}:00` }));
-  const reminders = planReminders({ habits: [...habits, ...timed], marks: none, now: at(0), settings: defaultSettings });
-  expect(reminders).toHaveLength(MAX_REMINDERS);
+  const reminders = planReminders({ habits: [...habits, ...timed], marks: none, now: at(0), settings: defaultSettings }, IOS);
+  expect(reminders).toHaveLength(IOS);
   expect(toDay(reminders.at(-1)!.at) < '2027-01-03').toBe(true);
 });
 
@@ -190,6 +192,18 @@ describe('hábitos con hora propia', () => {
   it('los que coinciden en la hora van en un solo aviso', () => {
     const other = habit({ id: 6, name: 'Agua', reminderTime: '14:30' });
     expect(plan({ habits: [pills, other] }).slice(0, 2)).toEqual(['12-24 14:30 Medicación, Agua', '12-25 14:30 Agua']);
+  });
+
+  it('en Android llegan a los 62 días aunque haya varias horas, y el último lo dice', () => {
+    const twice = ['08:00', '20:00'].map((reminderTime, i) => habit({ id: 10 + i, reminderTime }));
+    const monthly = habit({ id: 3, scheduleType: 'monthly', timesPerPeriod: 1 });
+    const reminders = planReminders({ habits: [habit(), monthly, ...twice], marks: none, now: at(0), settings: defaultSettings }, ANDROID);
+    const timed = reminders.filter(({ kind }) => kind === 'habit');
+
+    expect(timed).toHaveLength(PLAN_DAYS * 2);
+    expect(toDay(timed.at(-1)!.at)).toBe('2027-02-23');
+    expect(timed.filter(({ body }) => body === LAST_TIMED_BODY)).toEqual([timed.at(-1)]);
+    expect(reminders.filter(({ title }) => title === 'Hoy termina el mes').map(({ at: date }) => toDay(date))).toContain('2027-01-31');
   });
 
   it('uno semanal avisa a su hora el último día de la semana', () => {

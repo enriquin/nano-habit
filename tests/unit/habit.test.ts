@@ -1,5 +1,5 @@
 import {
-  describeSchedule, isPending, isScheduled, isValidName, isValidSchedule, progressOn, startOf,
+  activeDays, describeSchedule, isPending, isScheduled, isValidName, isValidSchedule, progressOn, startOf,
 } from '@/domain/habit';
 import { defaultSettings, parseSettings } from '@/domain/settings';
 
@@ -41,6 +41,11 @@ describe('frecuencia', () => {
     const h = habit({ createdAt: '2026-12-22', archivedAt: '2026-12-24' });
     const pending = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'].map((d) => isPending(h, none, d, MONDAY));
     expect(pending).toEqual([false, true, true, false]);
+  });
+
+  it('de los días anteriores a su creación solo cuentan los marcados', () => {
+    const isActive = activeDays(habit({ createdAt: '2026-12-22' }), marksOf({ 1: ['2026-12-20'] }));
+    expect(['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'].map(isActive)).toEqual([false, true, false, true]);
   });
 
   it('empieza antes si se marcaron días anteriores a su creación', () => {

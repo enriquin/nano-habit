@@ -1,5 +1,5 @@
 import { addDays, atTime, dayOfMonth, toDay, weekdayNames, weekdayOf, type Day } from './day';
-import { daysOf, isPending, isPeriodic, periodOf, startOf, type Habit, type Marks } from './habit';
+import { daysOf, isPending, isPeriodic, periodOf, type Habit, type Marks } from './habit';
 import type { Settings } from './settings';
 
 /** `night` y `morning` son los avisos generales; `habit`, el de un hábito con hora propia. */
@@ -14,9 +14,6 @@ export const REMINDER_DAYS = 14;
  * de mes.
  */
 export const PLAN_DAYS = 62;
-
-/** iOS solo admite 64 notificaciones pendientes: se programan las más próximas. */
-export const MAX_REMINDERS = 60;
 
 type Input = {
   settings: Settings;
@@ -81,10 +78,9 @@ function describeClosing(closing: Habit[]): string {
 
 /** Días seguidos hasta `day`, sin incluirlo, en que tocaba algo y no se marcó nada. */
 function missedBefore(input: Input, day: Day): number {
-  const { habits, marks } = input;
-  const regular = habits.filter(({ archivedAt, scheduleType }) => archivedAt === null && !isPeriodic(scheduleType));
+  const regular = input.habits.filter(({ archivedAt, scheduleType }) => archivedAt === null && !isPeriodic(scheduleType));
   if (regular.length === 0) return 0;
-  const earliest = regular.map((habit) => startOf(habit, marks)).reduce((a, b) => (a < b ? a : b));
+  const earliest = regular.map(({ createdAt }) => createdAt).reduce((a, b) => (a < b ? a : b));
   let missed = 0;
   for (let d = addDays(day, -1); d >= earliest && !hasMarks(input, d); d = addDays(d, -1)) {
     if (pendingOn({ ...input, habits: regular }, d).length > 0) missed += 1;
@@ -129,6 +125,8 @@ function planGeneral(input: Input): Reminder[] {
   return reminders;
 }
 
+export const LAST_TIMED_BODY = 'Es el último aviso programado. Abre la app para seguir recibiéndolos.';
+
 /** Un aviso por hora, cada día que toca, hasta que se marque. Los que coinciden van juntos. */
 function planTimed(input: Input): Reminder[] {
   if (!input.habits.some(isTimed)) return [];
@@ -148,13 +146,18 @@ function planTimed(input: Input): Reminder[] {
 
 /**
  * Próximos avisos, suponiendo que no se marca nada más. Se recalcula con cada cambio, así que esa
- * suposición siempre es la correcta para lo que queda por venir.
+ * suposición siempre es la correcta para lo que queda por venir. Si no caben todos en `capacity`, se
+ * quedan los más próximos.
  */
-export function planReminders(input: Input): Reminder[] {
-  return [...planGeneral(generalOnly(input)), ...planTimed(input)]
+export function planReminders(input: Input, capacity: number): Reminder[] {
+  const reminders = [...planGeneral(generalOnly(input)), ...planTimed(input)]
     .filter(({ at }) => at > input.now)
     .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, MAX_REMINDERS);
+    .slice(0, capacity);
+
+  // Los de hora propia no pueden cortarse sin más: el último dice cómo seguir recibiéndolos.
+  const last = reminders.findLastIndex(({ kind }) => kind === 'habit');
+  return reminders.map((reminder, i) => (i === last ? { ...reminder, body: LAST_TIMED_BODY } : reminder));
 }
 
 type CardInput = Input & { allowed: boolean; exact: boolean };

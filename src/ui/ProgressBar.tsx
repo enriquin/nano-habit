@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { useTheme } from './theme';
+import { inkFor, useTheme } from './theme';
 
 /** Barra decorativa: el valor se lee en el texto que la acompaña. */
 export function ProgressBar({ value, color }: { value: number; color?: string }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const progress = useSharedValue(value);
 
   // Reanimated se salta la animación si el sistema pide reducir el movimiento.
@@ -18,7 +18,7 @@ export function ProgressBar({ value, color }: { value: number; color?: string })
 
   return (
     <View aria-hidden style={[styles.track, { backgroundColor: colors.track }]}>
-      <Animated.View style={[styles.fill, { backgroundColor: color ?? colors.accent }, fill]} />
+      <Animated.View style={[styles.fill, { backgroundColor: inkFor(color ?? colors.accent, scheme) }, fill]} />
     </View>
   );
 }

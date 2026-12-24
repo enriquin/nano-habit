@@ -3,6 +3,7 @@ import type { ReminderPermission, ReminderPort } from '@/platform/reminderPort';
 
 /** Sistema de notificaciones en memoria. `scheduled` es lo que quedaría pendiente. */
 export class FakePort implements ReminderPort {
+  capacity = 400;
   status: ReminderPermission = 'granted';
   answer: ReminderPermission = 'granted';
   scheduled: Reminder[] = [];

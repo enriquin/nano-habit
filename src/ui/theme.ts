@@ -14,7 +14,7 @@ const dark = {
   textMuted: '#9AA3AB',
   textSoft: '#C3CAD0',
   textDisabled: '#8A939B',
-  /** Relleno de botones y progreso. Siempre lleva `onAccent` encima. */
+  /** Relleno de botones. Siempre lleva `onAccent` encima. */
   accent: '#C6F24E',
   /** Acento legible como texto o icono sobre el fondo. */
   accentText: '#C6F24E',
@@ -58,7 +58,7 @@ export type Theme = { scheme: ColorScheme; colors: Colors };
 export const ThemeContext = createContext<Theme>({ scheme: 'dark', colors: dark });
 
 /**
- * Color de un hábito usado como trazo o borde. Los tonos son claros: sobre fondo claro hay que
+ * Color de un hábito usado como trazo, borde o barra de progreso. Los tonos son claros: sobre fondo claro hay que
  * oscurecerlos para que se distingan. Como relleno se usan tal cual, con `onAccent` encima.
  */
 export function inkFor(color: string, scheme: ColorScheme): string {
