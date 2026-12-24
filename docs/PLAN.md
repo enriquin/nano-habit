@@ -168,7 +168,7 @@ instalación: no se exporta ni entra en la copia de Android.
 Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXSpJzsvJP>
 
 1. **Hoy**: saludo con el nombre (hasta 20 letras; se pide al estrenar la app), una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
-   progreso del día y una tarjeta que anticipa el aviso de las 22:00.
+   progreso del día y una tarjeta que anticipa el aviso de las 22:00. Abajo, unas flechas fijas pasan de un día a otro para corregir hasta hace 7 días.
 2. **Estadísticas**: racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
    porcentaje por hábito. La vista Grid es una tabla de solo lectura con días en filas y hábitos en
    columnas.

@@ -4,12 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from './theme';
 
-/** Contenedor de las pantallas con pestañas: área segura superior y scroll. */
-export function Screen({ children }: { children: ReactNode }) {
+/** Contenedor de las pantallas con pestañas: área segura superior, scroll y, si hay, un pie fijo. */
+export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { colors } = useTheme();
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      {footer}
     </SafeAreaView>
   );
 }

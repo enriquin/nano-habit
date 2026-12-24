@@ -12,6 +12,9 @@ export type Weekday = number;
 
 const MS_PER_DAY = 86_400_000;
 
+/** Días hacia atrás, sin contar hoy, en los que se pueden corregir las marcas. */
+export const EDITABLE_DAYS = 7;
+
 export const weekdayNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 export const weekdayLetters = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const monthNames = [
@@ -51,6 +54,14 @@ export const addDays = (day: Day, amount: number): Day => fromUtc(toUtc(day) + a
 /** Días que van de `from` a `to`; negativo si `to` es anterior. */
 export const diffDays = (from: Day, to: Day): number => Math.round((toUtc(to) - toUtc(from)) / MS_PER_DAY);
 
+export const firstEditableDay = (today: Day): Day => addDays(today, -EDITABLE_DAYS);
+
+/** 'Hoy', 'Ayer' o 'Hace 3 días' */
+export function describeDay(day: Day, today: Day): string {
+  const back = diffDays(day, today);
+  return back === 0 ? 'Hoy' : back === 1 ? 'Ayer' : `Hace ${back} días`;
+}
+
 export const weekdayOf = (day: Day): Weekday => new Date(toUtc(day)).getUTCDay();
 
 export const isWeekend = (day: Day): boolean => [0, 6].includes(weekdayOf(day));
@@ -78,7 +89,7 @@ export const orderedWeekdays = (firstWeekday: Weekday): Weekday[] =>
 
 export const dayOfMonth = (day: Day): number => Number(day.slice(8));
 
-const monthName = (day: Day) => monthNames[Number(day.slice(5, 7)) - 1];
+export const monthName = (day: Day) => monthNames[Number(day.slice(5, 7)) - 1];
 
 export const shortMonth = (day: Day): string => monthName(day).slice(0, 3);
 
@@ -86,6 +97,10 @@ const capitalize = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}`;
 
 /** 'Diciembre de 2026' */
 export const formatMonth = (day: Day): string => `${capitalize(monthName(day))} de ${day.slice(0, 4)}`;
+
+/** 'jue 24 dic' */
+export const formatShortDay = (day: Day): string =>
+  `${weekdayNames[weekdayOf(day)].slice(0, 3)} ${dayOfMonth(day)} ${shortMonth(day)}`;
 
 /** 'Jueves, 24 de diciembre' */
 export function formatLongDay(day: Day): string {

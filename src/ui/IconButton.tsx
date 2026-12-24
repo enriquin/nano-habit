@@ -4,17 +4,19 @@ import { Icon } from './Icon';
 import type { UiIconKey } from './icons';
 import { useTheme } from './theme';
 
-type Props = { icon: UiIconKey; label: string; onPress: () => void; filled?: boolean };
+type Props = { icon: UiIconKey; label: string; onPress: () => void; filled?: boolean; disabled?: boolean };
 
-export function IconButton({ icon, label, onPress, filled = false }: Props) {
+export function IconButton({ icon, label, onPress, filled = false, disabled = false }: Props) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.button, filled && { backgroundColor: colors.accent }, pressed && styles.pressed]}>
-      <Icon name={icon} size={filled ? 24 : 22} color={filled ? colors.onAccent : colors.text} />
+      <Icon name={icon} size={filled ? 24 : 22} color={filled ? colors.onAccent : disabled ? colors.textDisabled : colors.text} />
     </Pressable>
   );
 }

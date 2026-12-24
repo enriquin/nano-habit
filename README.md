@@ -30,7 +30,7 @@ Para iOS y Android, sin cuentas y sin servidor.
 
 | | |
 |---|---|
-| ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. |
+| ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. ¿Se te olvidó? Con las flechas corriges hasta hace 7 días. |
 | 🔥 **Rachas justas** | Los días que no tocan no rompen la racha, y hoy tampoco hasta que termina. |
 | 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, el detalle de cada hábito y una tabla con todo tu histórico. |
 | 🔔 **Avisos con criterio** | A la hora que elijas y según la frecuencia: los diarios, cada día; los semanales, al acabar la semana; los mensuales, el último día del mes. |

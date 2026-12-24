@@ -22,7 +22,7 @@ Marca tus hábitos con un toque y sigue tus rachas. Sin cuentas ni anuncios.
 Nano Habits es una app sencilla para crear hábitos y cumplirlos. Eliges lo que quieres hacer, lo marcas cada día con un toque y ves cómo crece tu racha.
 
 UN TOQUE Y HECHO
-Tienes toda la semana en la pantalla principal, con un color y un icono para cada hábito. ¿Se te olvidó marcar un día de esta semana? Tócalo y listo.
+Tienes toda la semana en la pantalla principal, con un color y un icono para cada hábito. ¿Se te olvidó marcar un día? Vuelve atrás con las flechas: puedes corregir los últimos 7 días.
 
 CADA HÁBITO, A SU RITMO
 • Diario: todos los días.

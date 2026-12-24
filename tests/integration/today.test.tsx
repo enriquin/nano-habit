@@ -59,6 +59,64 @@ it('deja corregir días pasados, pero no marcar futuros ni días que no tocan', 
   expect(repository.marks().get(id)).toEqual(new Set(['2026-12-21']));
 });
 
+describe('flechas de día', () => {
+  const back = () => pressButton('Día anterior');
+
+  it('permiten corregir hasta hace siete días, y no más atrás', async () => {
+    const { repository } = await openTestRepository();
+    const id = repository.createHabit(draft(), '2026-12-01');
+    repository.toggleMark(id, '2026-12-14');
+    await renderApp(repository);
+    expect(screen.getByRole('button', { name: 'Día siguiente' })).toBeDisabled();
+
+    await back();
+    expect(screen.getByText('Ayer · mié 23 dic')).toBeOnTheScreen();
+    expect(screen.getByText('Miércoles, 23 de diciembre')).toBeOnTheScreen();
+    expect(screen.getByText('0 de 1 hábito ese día')).toBeOnTheScreen();
+    // El aviso es de hoy: se oculta, pero sigue ocupando su sitio para que la lista no salte.
+    expect(screen.queryByText('Si no marcas nada, te aviso a las 22:00')).toBeNull();
+    expect(screen.getByText('Si no marcas nada, te aviso a las 22:00', { includeHiddenElements: true })).not.toBeVisible();
+    await press('Lectura, miércoles 23, pendiente');
+    expect(screen.getByText('1 de 1 hábito ese día')).toBeOnTheScreen();
+    // La racha sigue siendo la de hoy.
+    expect(screen.getByLabelText('Lectura, todos los días. Llevas 1 día en racha')).toBeOnTheScreen();
+
+    for (let i = 0; i < 6; i++) await back();
+    expect(screen.getByText('Hace 7 días · jue 17 dic')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Día anterior' })).toBeDisabled();
+    await press('Lectura, jueves 17, pendiente');
+    expect(repository.marks().get(id)).toEqual(new Set(['2026-12-14', '2026-12-17', '2026-12-23']));
+    expect(screen.getByLabelText('Lectura, miércoles 16, sin marcar, ya no se puede cambiar')).toBeDisabled();
+    expect(screen.getByLabelText('Lectura, lunes 14, hecho, ya no se puede cambiar')).toBeDisabled();
+
+    await pressButton('Hace 7 días, jueves, 17 de diciembre. Volver a hoy');
+    expect(screen.getByText('0 de 1 hábito hoy')).toBeOnTheScreen();
+  });
+
+  it('dicen de qué mes es la cuenta y vuelven a hoy a medianoche', async () => {
+    jest.setSystemTime(new Date(2026, 11, 1, 12));
+    const { repository } = await openTestRepository();
+    const id = repository.createHabit(draft({ scheduleType: 'monthly', timesPerPeriod: 2 }), '2026-11-01');
+    repository.toggleMark(id, '2026-11-10');
+    await renderApp(repository);
+    expect(screen.getByText(/^0 de 2 este mes/)).toBeOnTheScreen();
+    await back();
+    expect(screen.getByText(/^1 de 2 en noviembre/)).toBeOnTheScreen();
+
+    await act(async () => {
+      jest.advanceTimersByTime(12 * 3_600_000 + 1000);
+    });
+    expect(screen.getByText('Miércoles, 2 de diciembre')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Día siguiente' })).toBeDisabled();
+  });
+
+  it('no aparecen si aún no hay hábitos', async () => {
+    const { repository } = await openTestRepository();
+    await renderApp(repository);
+    expect(screen.queryByRole('button', { name: 'Día anterior' })).toBeNull();
+  });
+});
+
 it('edita y archiva un hábito desde su tarjeta', async () => {
   const { repository } = await openTestRepository();
   const id = repository.createHabit(draft(), '2026-12-24');

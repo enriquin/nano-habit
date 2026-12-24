@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
-import { formatLongDay, monthOf, weekdayLetters, weekdayOf, weekOf } from '@/domain/day';
+import { formatLongDay, monthName, monthOf, startOfMonth, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
 import { countIn, daysOf, describeSchedule, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
@@ -11,6 +12,7 @@ import { answerCrashReports, useCrashReports } from '@/platform/useCrashReports'
 import { useExactReminders, useReminderPermission } from '@/platform/useReminders';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DayPager } from '@/ui/DayPager';
 import { HabitCard } from '@/ui/HabitCard';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
@@ -26,6 +28,10 @@ export default function TodayScreen() {
   const repository = useRepository();
   const today = useToday();
   const now = useNow();
+  // Lo elegido solo vale para el día en que se eligió: a medianoche se vuelve a hoy.
+  const [picked, setPicked] = useState({ day: today, today });
+  const selected = picked.today === today ? picked.day : today;
+  const isToday = selected === today;
   const { colors } = useTheme();
   const permission = useReminderPermission();
   const exact = useExactReminders();
@@ -39,8 +45,8 @@ export default function TodayScreen() {
   }));
 
   const { firstWeekday } = settings;
-  const week = weekOf(today, firstWeekday);
-  const { done, total } = progressOn(habits, marks, today, firstWeekday);
+  const week = weekOf(selected, firstWeekday);
+  const { done, total } = progressOn(habits, marks, selected, firstWeekday);
   const overall = overallStreak(all, marks, today, firstWeekday);
   // `undefined` es que aún se está leyendo: solo se avisa si está denegado de verdad.
   const tonight = describeTonight({
@@ -51,11 +57,11 @@ export default function TodayScreen() {
   });
 
   return (
-    <Screen>
+    <Screen footer={habits.length > 0 && <DayPager day={selected} today={today} onChange={(day) => setPicked({ day, today })} />}>
       <View style={styles.header}>
         <View style={styles.fill}>
           <Text variant="small" color="textMuted">
-            {formatLongDay(today)}
+            {formatLongDay(selected)}
           </Text>
           {/* El nombre puede tener 20 letras: la frase se encoge para caber en una línea. */}
           <Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3}>
@@ -76,7 +82,7 @@ export default function TodayScreen() {
           <Card>
             <View style={styles.summary}>
               <Text variant="strong" style={styles.fill}>
-                {total === 0 ? 'Hoy no te toca ningún hábito' : `${done} de ${total} ${total === 1 ? 'hábito' : 'hábitos'} hoy`}
+                {describeProgress(done, total, isToday)}
               </Text>
               <Text variant="small" color="textMuted">
                 {describeStreak(overall)}
@@ -86,7 +92,7 @@ export default function TodayScreen() {
           </Card>
           <View aria-hidden style={styles.weekdays}>
             {week.map((day) => (
-              <Text key={day} variant="caption" color={day === today ? 'text' : 'textMuted'} style={styles.weekday}>
+              <Text key={day} variant="caption" color={day === selected ? 'onAccent' : 'textMuted'} style={[styles.weekday, day === selected && { backgroundColor: colors.accent }]}>
                 {weekdayLetters[weekdayOf(day)]}
               </Text>
             ))}
@@ -97,11 +103,12 @@ export default function TodayScreen() {
               habit={habit}
               week={week}
               today={today}
+              selected={selected}
               markedDays={daysOf(marks, habit.id)}
               schedule={describeSchedule(habit, firstWeekday)}
               streak={[
                 // La tarjeta solo enseña una semana: lo que lleva el mes hay que decirlo.
-                ...(habit.scheduleType === 'monthly' ? [`${countIn(monthOf(today), habit, marks)} de ${habit.timesPerPeriod} este mes`] : []),
+                ...(habit.scheduleType === 'monthly' ? [`${countIn(monthOf(selected), habit, marks)} de ${habit.timesPerPeriod} ${describeMonth(selected, today)}`] : []),
                 describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType),
               ].join(' · ')}
               onToggle={(day) => {
@@ -111,8 +118,12 @@ export default function TodayScreen() {
               onEdit={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
             />
           ))}
+          {/* En otros días se oculta, pero guarda su hueco: si no, la lista saltaría al usar las flechas. */}
           {tonight && (
-            <View accessible style={[styles.tonight, { borderColor: colors.border }]}>
+            <View
+              accessible={isToday}
+              aria-hidden={!isToday}
+              style={[styles.tonight, { borderColor: colors.border }, !isToday && styles.invisible]}>
               <Icon name="bell" color={colors.accentText} />
               <View style={styles.fill}>
                 <Text variant="strong" style={styles.tonightTitle}>
@@ -144,13 +155,22 @@ export default function TodayScreen() {
   );
 }
 
+function describeProgress(done: number, total: number, isToday: boolean): string {
+  if (total === 0) return isToday ? 'Hoy no te toca ningún hábito' : 'Nada previsto ese día';
+  return `${done} de ${total} ${total === 1 ? 'hábito' : 'hábitos'} ${isToday ? 'hoy' : 'ese día'}`;
+}
+
+const describeMonth = (day: Day, today: Day) =>
+  startOfMonth(day) === startOfMonth(today) ? 'este mes' : `en ${monthName(day)}`;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   tonight: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
+  invisible: { opacity: 0 },
   tonightTitle: { fontSize: 14 },
   answers: { gap: 8 },
   weekdays: { flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
-  weekday: { flex: 1, textAlign: 'center' },
+  weekday: { flex: 1, textAlign: 'center', paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
 });

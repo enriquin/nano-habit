@@ -13,6 +13,7 @@ type Props = {
   habit: Habit;
   week: Day[];
   today: Day;
+  selected: Day;
   markedDays: ReadonlySet<Day>;
   schedule: string;
   streak: string;
@@ -20,7 +21,7 @@ type Props = {
   onEdit: () => void;
 };
 
-export function HabitCard({ habit, week, today, markedDays, schedule, streak, onToggle, onEdit }: Props) {
+export function HabitCard({ habit, week, today, selected, markedDays, schedule, streak, onToggle, onEdit }: Props) {
   const { scheme } = useTheme();
   return (
     <Card style={styles.card}>
@@ -47,6 +48,7 @@ export function HabitCard({ habit, week, today, markedDays, schedule, streak, on
             color={habit.color}
             day={day}
             today={today}
+            selected={day === selected}
             marked={markedDays.has(day)}
             scheduled={isScheduled(habit, day)}
             onToggle={() => onToggle(day)}
