@@ -78,6 +78,15 @@ it('edita y archiva un hábito desde su tarjeta', async () => {
   expect(repository.archivedHabits()).toHaveLength(1);
 });
 
+it('la tarjeta deja de anunciar un aviso cuando pasa su hora', async () => {
+  const { repository } = await openTestRepository();
+  repository.createHabit(draft({ reminderTime: '12:05' }), '2026-12-24');
+  await renderApp(repository);
+  expect(await screen.findByText('Lectura: te aviso a las 12:05')).toBeOnTheScreen();
+  for (let minute = 0; minute < 6; minute++) await act(async () => jest.advanceTimersByTime(60_000));
+  expect(screen.getByText('Todavía puedes marcarlo antes de medianoche')).toBeOnTheScreen();
+});
+
 it('cambia de día a medianoche', async () => {
   const { repository } = await openTestRepository();
   repository.createHabit(draft(), '2026-12-24');
@@ -101,10 +110,54 @@ it('crea un hábito mensual y sigue lo que lleva el mes', async () => {
   expect(screen.getByText('Voluntariado · al menos 2 veces al mes')).toBeOnTheScreen();
   await pressButton('Crear hábito');
 
-  expect(await screen.findByText('0 de 2 este mes · Racha 0 meses')).toBeOnTheScreen();
+  expect(await screen.findByText('0 de 2 este mes · Aún sin racha')).toBeOnTheScreen();
   await press('Voluntariado, martes 22, pendiente');
   await press('Voluntariado, jueves 24, pendiente');
-  expect(screen.getByText('2 de 2 este mes · Racha 1 mes')).toBeOnTheScreen();
+  expect(screen.getByText('2 de 2 este mes · Llevas 1 mes en racha')).toBeOnTheScreen();
+});
+
+it('al editar un hábito se puede activar, conservar y quitar su recordatorio', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft(), '2026-12-24');
+  await renderApp(repository);
+  const toggle = (on: boolean) => fireEvent(screen.getByRole('switch', { name: 'Recordatorio' }), 'valueChange', on);
+
+  await press(/^Lectura, todos los días/);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+  await toggle(true);
+  await pressButton('Guardar cambios');
+  expect(repository.habit(id)?.reminderTime).toBe('09:00');
+
+  await fireEvent.press(await screen.findByLabelText(/^Lectura, todos los días, a las 09:00/));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+  await pressButton('Guardar cambios');
+  expect(repository.habit(id)?.reminderTime).toBe('09:00');
+
+  await fireEvent.press(await screen.findByLabelText(/^Lectura, todos los días, a las 09:00/));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+  await toggle(false);
+  await pressButton('Guardar cambios');
+  expect(repository.habit(id)?.reminderTime).toBeNull();
+});
+
+it('crea un hábito con recordatorio a su hora y programa el aviso', async () => {
+  const { repository } = await openTestRepository();
+  await renderApp(repository, '/habit/new');
+  await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Medicación');
+  await press('Píldora');
+  await pressButton('Continuar');
+  await press(/^Días concretos/);
+  await fireEvent(screen.getByRole('switch', { name: 'Recordatorio' }), 'valueChange', true);
+  await press(/^Recordatorio a las 09:00/);
+  await pressButton('Una hora menos');
+  await pressButton('Guardar');
+  expect(screen.getByText('Medicación · L, X, V, a las 08:00')).toBeOnTheScreen();
+  await pressButton('Crear hábito');
+
+  expect(await screen.findByText('Hoy no te toca ningún hábito')).toBeOnTheScreen();
+  expect(repository.activeHabits()).toMatchObject([{ icon: 'pill', reminderTime: '08:00' }]);
+  await act(async () => {});
+  expect(fakePort.scheduled[0]).toMatchObject({ kind: 'habit', title: 'Medicación', at: new Date(2026, 11, 25, 8) });
 });
 
 it('al pasar de mensual a semanal el mínimo se ajusta a lo que cabe', async () => {
@@ -126,4 +179,29 @@ it('marcar en la app reprograma los avisos y actualiza la tarjeta', async () => 
   await press('Lectura, jueves 24, pendiente');
   expect(screen.getByText('Día completo')).toBeOnTheScreen();
   expect(fakePort.scheduled[0].at).toEqual(new Date(2026, 11, 25, 22));
+});
+
+describe('primer arranque', () => {
+  it('pide el nombre una sola vez y saluda con él', async () => {
+    const { repository } = await openTestRepository();
+    await renderApp(repository, '/', { welcome: true });
+    expect(screen.getByRole('header', { name: '¿Cómo te llamas?' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'Fernando');
+    await pressButton('Empezar');
+    expect(await screen.findByRole('header', { name: 'Hola Fernando' })).toBeOnTheScreen();
+
+    await screen.unmount();
+    await renderApp(repository, '/', { welcome: true });
+    expect(screen.getByRole('header', { name: 'Hola Fernando' })).toBeOnTheScreen();
+  });
+
+  it('se puede seguir sin nombre y no insiste', async () => {
+    const { repository } = await openTestRepository();
+    await renderApp(repository, '/', { welcome: true });
+    await pressButton('Seguir sin nombre');
+    expect(await screen.findByRole('header', { name: 'Hoy' })).toBeOnTheScreen();
+    expect(repository.settings().userName).toBe('');
+  });
 });

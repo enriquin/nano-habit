@@ -13,7 +13,7 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(async () => null),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
   scheduleNotificationAsync: jest.fn(async () => 'id'),
-  AndroidImportance: { DEFAULT: 5 },
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   IosAuthorizationStatus: { PROVISIONAL: 3 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
@@ -42,6 +42,20 @@ it('cancela lo pendiente antes de programar, en orden y con fecha exacta', async
   expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
     content: { title: 'uno', body: 'Leer', sound: true },
     trigger: { type: 'date', date: at, channelId: 'recordatorios' },
+  });
+});
+
+it('los hábitos con hora propia usan su canal y su sonido', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const at = new Date(2026, 11, 24, 14, 30);
+  await reminderPort.replaceAll([{ kind: 'habit', at, title: 'Medicación', body: '' }]);
+  expect(mocked.setNotificationChannelAsync).toHaveBeenCalledWith(
+    'recordatorios-con-hora',
+    expect.objectContaining({ importance: 6, sound: 'recordatorio.wav' }),
+  );
+  expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
+    content: { title: 'Medicación', body: '', sound: 'recordatorio.wav' },
+    trigger: { type: 'date', date: at, channelId: 'recordatorios-con-hora' },
   });
 });
 

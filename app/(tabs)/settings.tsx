@@ -5,7 +5,7 @@ import { Linking } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
 import { BackupError, parseBackup, toCsv, toJson } from '@/domain/backup';
-import { toDay } from '@/domain/day';
+import { orderedWeekdays, toDay, weekdayNames } from '@/domain/day';
 import type { Settings, ThemePreference } from '@/domain/settings';
 import { pickTextFile, shareFile } from '@/platform/files';
 import { reminderPort } from '@/platform/notifications';
@@ -15,6 +15,7 @@ import { Screen } from '@/ui/Screen';
 import { Row, Section, SwitchRow } from '@/ui/SettingsList';
 import { Sheet, type SheetContent } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
+import { TimeSheet } from '@/ui/TimeSheet';
 
 const themes: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Sistema' },
@@ -28,12 +29,13 @@ const firstWeekdays = [
   { value: 0, label: 'Domingo' },
 ];
 
-/** Cada media hora, de `from` a `to` incluidas. */
-const halfHours = (from: number, to: number) =>
-  Array.from({ length: (to - from) * 2 + 1 }, (_, i) => {
-    const hours = String(from + Math.floor(i / 2)).padStart(2, '0');
-    return { value: `${hours}:${i % 2 ? '30' : '00'}`, label: `${hours}:${i % 2 ? '30' : '00'}` };
-  });
+type ReminderTime = 'nightTime' | 'morningTime';
+
+/** Horas que admite cada aviso: así el de la mañana nunca llega después que el de la noche. */
+const reminderTimes: Record<ReminderTime, { title: string; hours: readonly [number, number] }> = {
+  nightTime: { title: 'Hora del recordatorio de la noche', hours: [12, 23] },
+  morningTime: { title: 'Hora del aviso de la mañana', hours: [0, 11] },
+};
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -45,6 +47,9 @@ export default function SettingsScreen() {
   const crashReports = useCrashReports();
   const { settings, archived } = useQuery((r) => ({ settings: r.settings(), archived: r.archivedHabits().length }));
   const [sheet, setSheet] = useState<SheetContent | null>(null);
+  const [editingTime, setEditingTime] = useState<ReminderTime | null>(null);
+
+  const lastWeekday = orderedWeekdays(settings.firstWeekday)[6];
 
   function choose<K extends keyof Settings>(key: K, title: string, options: { value: Settings[K]; label: string }[]) {
     setSheet({
@@ -119,7 +124,13 @@ export default function SettingsScreen() {
     <Screen>
       <Text variant="title">Ajustes</Text>
 
-      <Section title="Avisos">
+      <Section title="Tu perfil">
+        <Row label="Tu nombre" value={settings.userName || 'Sin nombre'} onPress={() => router.push('/name')} />
+      </Section>
+
+      <Section
+        title="Avisos"
+        note={`Los hábitos diarios avisan los días que tocan. Los semanales, solo el ${weekdayNames[lastWeekday]}, y los mensuales, el último día del mes. Los que tienen recordatorio propio avisan a su hora.`}>
         {permission === 'denied' && (
           <Row label="Las notificaciones están bloqueadas" value="Permitir" onPress={() => Linking.openSettings()} />
         )}
@@ -129,10 +140,10 @@ export default function SettingsScreen() {
         <SwitchRow
           label="Recordatorio de la noche"
           time={settings.nightTime}
-          detail="Solo si hoy no has marcado nada"
+          detail="Si te falta algo por marcar"
           value={settings.nightEnabled}
           onChange={(nightEnabled) => repository.updateSettings({ nightEnabled })}
-          onPressTime={() => choose('nightTime', 'Hora del recordatorio de la noche', halfHours(18, 23))}
+          onPressTime={() => setEditingTime('nightTime')}
         />
         <SwitchRow
           label="Aviso de la mañana"
@@ -140,7 +151,7 @@ export default function SettingsScreen() {
           detail="Te dice cuántos días llevas sin marcar"
           value={settings.morningEnabled}
           onChange={(morningEnabled) => repository.updateSettings({ morningEnabled })}
-          onPressTime={() => choose('morningTime', 'Hora del aviso de la mañana', halfHours(6, 12))}
+          onPressTime={() => setEditingTime('morningTime')}
         />
       </Section>
 
@@ -200,6 +211,14 @@ export default function SettingsScreen() {
       </Text>
 
       <Sheet content={sheet} onClose={() => setSheet(null)} />
+      {editingTime && (
+        <TimeSheet
+          {...reminderTimes[editingTime]}
+          time={settings[editingTime]}
+          onSave={(time) => repository.updateSettings({ [editingTime]: time })}
+          onClose={() => setEditingTime(null)}
+        />
+      )}
     </Screen>
   );
 }

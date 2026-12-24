@@ -1,8 +1,13 @@
-import type { Weekday } from './day';
+import { isValidTime, type Weekday } from './day';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+/** Un nombre más largo no cabría en la cabecera de Hoy. */
+export const MAX_USER_NAME_LENGTH = 20;
+
 export type Settings = {
+  /** Para el saludo de Hoy. `null` si aún no se ha preguntado; vacío si se prefiere no decirlo. */
+  userName: string | null;
   nightEnabled: boolean;
   /** Hora local 'HH:MM'. */
   nightTime: string;
@@ -13,6 +18,7 @@ export type Settings = {
 };
 
 export const defaultSettings: Settings = {
+  userName: null,
   nightEnabled: true,
   nightTime: '22:00',
   morningEnabled: true,
@@ -22,13 +28,13 @@ export const defaultSettings: Settings = {
 };
 
 const isBoolean = (value: unknown) => typeof value === 'boolean';
-const isTime = (value: unknown) => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 const validators: Record<keyof Settings, (value: unknown) => boolean> = {
+  userName: (value) => value === null || (typeof value === 'string' && value.length <= MAX_USER_NAME_LENGTH),
   nightEnabled: isBoolean,
-  nightTime: isTime,
+  nightTime: isValidTime,
   morningEnabled: isBoolean,
-  morningTime: isTime,
+  morningTime: isValidTime,
   theme: (value) => value === 'system' || value === 'light' || value === 'dark',
   firstWeekday: (value) => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 6,
 };

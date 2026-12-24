@@ -1,0 +1,1 @@
+ALTER TABLE `habit` ADD `reminder_time` text;

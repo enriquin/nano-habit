@@ -14,6 +14,7 @@ import { crashReporter } from '@/platform/crashReporter';
 import { startCrashReports } from '@/platform/useCrashReports';
 import { useReminderSync } from '@/platform/useReminders';
 import { useTheme } from '@/ui/theme';
+import { NameForm } from '@/ui/NameForm';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -77,14 +78,21 @@ function Navigation() {
 
 function Routes() {
   const { colors, scheme } = useTheme();
+  const repository = useRepository();
+  const { userName } = useQuery((r) => r.settings());
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="habit/[id]" options={{ presentation: 'modal' }} />
-      </Stack>
+      {userName === null ? (
+        <NameForm submitLabel="Empezar" onSubmit={(name) => repository.updateSettings({ userName: name })} />
+      ) : (
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="habit/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="name" options={{ presentation: 'modal' }} />
+        </Stack>
+      )}
     </>
   );
 }

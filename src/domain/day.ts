@@ -38,6 +38,10 @@ export function atTime(day: Day, time: string): Date {
   return new Date(year, month - 1, date, hours, minutes);
 }
 
+/** Hora local 'HH:MM'. */
+export const isValidTime = (value: unknown): value is string =>
+  typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
 export function isValidDay(value: unknown): value is Day {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(toUtc(value)) && fromUtc(toUtc(value)) === value;
 }

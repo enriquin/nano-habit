@@ -18,12 +18,14 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { useNow } from '@/ui/useNow';
 import { useToday } from '@/ui/useToday';
 
 export default function TodayScreen() {
   const router = useRouter();
   const repository = useRepository();
   const today = useToday();
+  const now = useNow();
   const { colors } = useTheme();
   const permission = useReminderPermission();
   const exact = useExactReminders();
@@ -43,7 +45,7 @@ export default function TodayScreen() {
   // `undefined` es que aún se está leyendo: solo se avisa si está denegado de verdad.
   const tonight = describeTonight({
     settings, habits, marks,
-    now: new Date(),
+    now,
     allowed: permission !== 'denied',
     exact: exact !== false,
   });
@@ -55,7 +57,10 @@ export default function TodayScreen() {
           <Text variant="small" color="textMuted">
             {formatLongDay(today)}
           </Text>
-          <Text variant="title">Hoy</Text>
+          {/* El nombre puede tener 20 letras: la frase se encoge para caber en una línea. */}
+          <Text variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3}>
+            {settings.userName ? `Hola ${settings.userName}` : 'Hoy'}
+          </Text>
         </View>
         <IconButton filled icon="plus" label="Nuevo hábito" onPress={() => router.push('/habit/new')} />
       </View>
@@ -74,7 +79,7 @@ export default function TodayScreen() {
                 {total === 0 ? 'Hoy no te toca ningún hábito' : `${done} de ${total} ${total === 1 ? 'hábito' : 'hábitos'} hoy`}
               </Text>
               <Text variant="small" color="textMuted">
-                Racha: {overall.current} {overall.current === 1 ? 'día' : 'días'}
+                {describeStreak(overall)}
               </Text>
             </View>
             <ProgressBar value={total === 0 ? 0 : done / total} />
@@ -141,7 +146,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   tonight: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
   tonightTitle: { fontSize: 14 },

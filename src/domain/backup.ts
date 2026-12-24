@@ -1,4 +1,4 @@
-import { isValidDay, type Day } from './day';
+import { isValidDay, isValidTime, type Day } from './day';
 import { isValidName, isValidSchedule, type Habit } from './habit';
 import { parseSettings, type Settings } from './settings';
 
@@ -7,7 +7,7 @@ export type Entry = { habitId: number; day: Day; value: number; note: string | n
 export type BackupData = { habits: Habit[]; entries: Entry[]; settings: Settings };
 
 const APP = 'nano-habit';
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 export const toJson = (data: BackupData, exportedAt: Date): string =>
   JSON.stringify({ app: APP, version: BACKUP_VERSION, exportedAt: exportedAt.toISOString(), ...data }, null, 2);
@@ -70,6 +70,8 @@ function parseHabit(raw: unknown): Habit {
     const { id, name, icon, color, scheduleType, scheduleDays, sortOrder, createdAt, archivedAt } = raw;
     // La versión 1 solo tenía hábitos semanales y lo llamaba `timesPerWeek`.
     const timesPerPeriod = raw.timesPerPeriod ?? raw.timesPerWeek;
+    // Hasta la versión 2 los hábitos no tenían hora propia.
+    const reminderTime = raw.reminderTime ?? null;
     if (
       isId(id) &&
       typeof name === 'string' &&
@@ -81,13 +83,14 @@ function parseHabit(raw: unknown): Habit {
       Array.isArray(scheduleDays) &&
       scheduleDays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
       new Set(scheduleDays).size === scheduleDays.length &&
+      (reminderTime === null || isValidTime(reminderTime)) &&
       Number.isInteger(timesPerPeriod) &&
       Number.isInteger(sortOrder) &&
       isValidDay(createdAt) &&
       (archivedAt === null || isValidDay(archivedAt))
     ) {
       const habit: Habit = {
-        id, name, icon, color, scheduleType, scheduleDays, createdAt, archivedAt,
+        id, name, icon, color, scheduleType, scheduleDays, reminderTime, createdAt, archivedAt,
         timesPerPeriod: timesPerPeriod as number,
         sortOrder: sortOrder as number,
       };

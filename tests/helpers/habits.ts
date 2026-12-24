@@ -8,6 +8,7 @@ export const draft = (changes: Partial<HabitDraft> = {}): HabitDraft => ({
   scheduleType: 'daily',
   scheduleDays: [],
   timesPerPeriod: 3,
+  reminderTime: null,
   ...changes,
 });
 

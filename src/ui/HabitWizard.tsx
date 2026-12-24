@@ -20,8 +20,11 @@ import { habitColors, suggestions } from './habitOptions';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { habitIcons } from './icons';
+import { SwitchRow } from './SettingsList';
+import { StepButton } from './StepButton';
 import { Text } from './Text';
 import { fonts, inkFor, useTheme } from './theme';
+import { TimeSheet } from './TimeSheet';
 
 type Props = {
   title: string;
@@ -181,9 +184,20 @@ const scheduleOptions: { type: ScheduleType; title: string; detail: string }[] =
   { type: 'monthly', title: 'Mensual', detail: 'Mínimo al mes. La racha cuenta meses' },
 ];
 
+const DEFAULT_REMINDER_TIME = '09:00';
+
+/** Cuándo suena el aviso propio, según la frecuencia. */
+const reminderDetail: Record<ScheduleType, string> = {
+  daily: 'Un aviso con sonido cada día, a la hora que elijas',
+  days: 'Un aviso con sonido esos días, a la hora que elijas',
+  weekly: 'Un aviso con sonido el último día de la semana, si no llegas al mínimo',
+  monthly: 'Un aviso con sonido el último día del mes, si no llegas al mínimo',
+};
+
 function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekday: Weekday }) {
+  const [editingTime, setEditingTime] = useState(false);
   const { colors } = useTheme();
-  const { scheduleType, scheduleDays, timesPerPeriod } = draft;
+  const { scheduleType, scheduleDays, timesPerPeriod, reminderTime } = draft;
   return (
     <>
       <Text variant="heading">¿Con qué frecuencia?</Text>
@@ -266,24 +280,26 @@ function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekda
           />
         </View>
       )}
+      <View style={[styles.reminder, { backgroundColor: colors.surface }]}>
+        <SwitchRow
+          label="Recordatorio"
+          detail={reminderDetail[scheduleType]}
+          value={reminderTime !== null}
+          onChange={(on) => update({ reminderTime: on ? DEFAULT_REMINDER_TIME : null })}
+          time={reminderTime ?? undefined}
+          onPressTime={() => setEditingTime(true)}
+        />
+      </View>
+      {editingTime && reminderTime !== null && (
+        <TimeSheet
+          title="Hora del recordatorio"
+          time={reminderTime}
+          hours={[0, 23]}
+          onSave={(time) => update({ reminderTime: time })}
+          onClose={() => setEditingTime(false)}
+        />
+      )}
     </>
-  );
-}
-
-function StepButton({ label, symbol, disabled, onPress }: { label: string; symbol: string; disabled: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.stepButton, { borderColor: colors.border }]}>
-      <Text color={disabled ? 'textDisabled' : 'text'} style={styles.stepSymbol}>
-        {symbol}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -328,8 +344,7 @@ const styles = StyleSheet.create({
   day: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   times: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   timesValue: { width: 28, textAlign: 'center', fontSize: 22 },
-  stepButton: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  stepSymbol: { fontSize: 20 },
+  reminder: { borderRadius: 16, overflow: 'hidden' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

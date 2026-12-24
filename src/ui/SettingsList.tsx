@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={styles.section}>
@@ -19,6 +19,11 @@ export function Section({ title, children }: { title: string; children: ReactNod
           </View>
         ))}
       </View>
+      {note && (
+        <Text variant="caption" color="textMuted" style={styles.note}>
+          {note}
+        </Text>
+      )}
     </View>
   );
 }
@@ -44,18 +49,18 @@ export function Row({ label, value, onPress }: { label: string; value?: string; 
 
 type SwitchRowProps = { label: string; detail: string; value: boolean; onChange: (value: boolean) => void };
 
-/** Interruptor con su explicación. Con `time`, el texto es un botón que cambia la hora. */
+/** Interruptor con su explicación. Con `time`, la hora y el texto son un botón que la cambia. */
 export function SwitchRow({
   label, detail, value, onChange, time, onPressTime,
 }: SwitchRowProps & { time?: string; onPressTime?: () => void }) {
   const { colors } = useTheme();
   const texts = (
-    <>
-      <Text>{time ? `${label} · ${time}` : label}</Text>
+    <View style={[styles.fill, styles.texts]}>
+      <Text>{label}</Text>
       <Text variant="caption" color="textMuted">
         {detail}
       </Text>
-    </>
+    </View>
   );
   return (
     <View style={styles.row}>
@@ -65,11 +70,14 @@ export function SwitchRow({
           accessibilityLabel={`${label} a las ${time}. ${detail}`}
           accessibilityHint="Cambia la hora"
           onPress={onPressTime}
-          style={({ pressed }) => [styles.fill, styles.texts, pressed && styles.pressed]}>
+          style={({ pressed }) => [styles.fill, styles.timed, pressed && styles.pressed]}>
           {texts}
+          <View style={[styles.time, { backgroundColor: colors.surfaceRaised }]}>
+            <Text variant="strong">{time}</Text>
+          </View>
         </Pressable>
       ) : (
-        <View style={[styles.fill, styles.texts]}>{texts}</View>
+        texts
       )}
       <Switch
         accessibilityLabel={label}
@@ -89,9 +97,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   section: { gap: 8 },
   title: { marginLeft: 4 },
+  note: { marginHorizontal: 4 },
   group: { borderRadius: 16, overflow: 'hidden' },
   row: { minHeight: 52, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   value: { fontSize: 14 },
-  texts: { minHeight: 60, justifyContent: 'center', gap: 2 },
+  timed: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  time: { minHeight: 36, borderRadius: 10, paddingHorizontal: 10, justifyContent: 'center' },
+  texts: { minHeight: 60, paddingVertical: 8, justifyContent: 'center', gap: 2 },
   pressed: { opacity: 0.6 },
 });

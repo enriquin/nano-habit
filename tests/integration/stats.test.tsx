@@ -37,7 +37,8 @@ it('muestra rachas y porcentajes, y cambia con el periodo', async () => {
 
   // Un hábito archivado sale de la lista.
   await fireEvent.press(screen.getByLabelText('Hoy, pestaña 1 de 3'));
-  expect(await screen.findByText('Racha: 3 días')).toBeOnTheScreen();
+  // La racha general y la de Lectura.
+  expect(await screen.findAllByText('Llevas 3 días en racha')).toHaveLength(2);
   repository.archiveHabit(sport, TODAY);
   await fireEvent.press(await screen.findByLabelText('Estadísticas, pestaña 2 de 3'));
   expect(await screen.findByText('Lectura')).toBeOnTheScreen();

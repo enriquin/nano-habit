@@ -58,6 +58,7 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#C6F24E",
+          "sounds": ["./assets/sounds/recordatorio.wav"],
           "enableRemoteNotifications": false
         }
       ],

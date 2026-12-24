@@ -14,7 +14,8 @@ Lo único que Intnovaction puede recibir son informes de fallos, y solo si tú l
 
 ## Qué datos guarda la aplicación
 
-Tus hábitos, los días que marcas y tus ajustes. Se guardan en tu dispositivo, e Intnovaction no tiene
+Tus hábitos, los días que marcas, tus ajustes y, si lo escribes, tu nombre, que solo se usa para
+saludarte. Se guardan en tu dispositivo, e Intnovaction no tiene
 acceso a ellos.
 
 ## Informes de fallos (opcionales)
@@ -28,7 +29,7 @@ Si aceptas, cuando se produzca un error se envía:
 
 Como en cualquier conexión, el servidor recibe también tu dirección IP y deduce de ella el país.
 
-No se envían tus hábitos, tus marcas ni datos sobre cómo usas la aplicación. Si el error se produce al
+No se envían tu nombre, tus hábitos, tus marcas ni datos sobre cómo usas la aplicación. Si el error se produce al
 leer o guardar datos, sus valores se quitan del mensaje antes de enviarlo.
 
 Los usamos solo para corregir errores. Los recibe Expo (650 Industries, Inc.), que presta el servicio

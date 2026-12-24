@@ -38,9 +38,10 @@ MIRA CUÁNTO AVANZAS
 • Una tabla con tu histórico: un cuadro por día y un color por hábito.
 
 AVISOS CON CRITERIO
-• Por la noche, solo si ese día no has marcado nada.
+• A la hora que elijas para cada hábito, con sonido.
+• Por la noche, lo que te falta por marcar.
 • Por la mañana, cuántos días llevas sin marcar.
-Tú eliges la hora, y puedes desactivar cualquiera de los dos.
+Los hábitos semanales solo avisan al acabar la semana, y los mensuales, el último día del mes. Tú eliges la hora, y puedes desactivar cualquiera de los dos.
 
 TUS DATOS SON TUYOS
 Sin registro, sin anuncios y sin seguimiento. Funciona sin conexión y tus hábitos se guardan en tu móvil. Puedes exportarlos en JSON o CSV y recuperarlos desde una copia JSON. Los informes de fallos solo se envían si tú lo aceptas.
@@ -86,7 +87,7 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 ## Antes de enviarla
 
 - [ ] Probar la app en un móvil real.
-- [ ] Rehacer la captura de Ajustes (`5-ajustes.png`), que no tiene el apartado Privacidad.
+- [ ] Rehacer la captura de Ajustes (`5-ajustes.png`), que no tiene los apartados Tu perfil y Privacidad ni las horas de los avisos.
 - [ ] Rellenar correo, dirección y comerciante.
 - [ ] Publicar la política de privacidad en una URL pública.
 - [ ] Confirmar la razón social: Apple muestra «INTNOVACTION GLOBAL SYSTEMS SL» y Google, «SRL».

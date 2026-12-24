@@ -17,6 +17,8 @@ export const habits = sqliteTable('habit', {
   scheduleType: text('schedule_type', { enum: ['daily', 'days', 'weekly', 'monthly'] }).notNull(),
   scheduleDays: weekdays('schedule_days').notNull(),
   timesPerPeriod: integer('times_per_period').notNull(),
+  /** Hora 'HH:MM' de su propio aviso; nula si usa los avisos generales. */
+  reminderTime: text('reminder_time'),
   sortOrder: integer('sort_order').notNull(),
   createdAt: text('created_at').notNull(),
   archivedAt: text('archived_at'),

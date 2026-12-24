@@ -35,7 +35,7 @@ export function HabitCard({ habit, week, today, markedDays, schedule, streak, on
         <Text variant="strong" numberOfLines={1} style={styles.name}>
           {habit.name}
         </Text>
-        <Text variant="caption" color="textMuted">
+        <Text variant="caption" color="textMuted" style={styles.streak}>
           {streak}
         </Text>
       </Pressable>
@@ -61,5 +61,7 @@ const styles = StyleSheet.create({
   card: { paddingHorizontal: 12, paddingVertical: 12, gap: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
   name: { flex: 1 },
+  // El texto de los mensuales es largo: baja de línea antes que comerse el nombre.
+  streak: { maxWidth: '55%', textAlign: 'right' },
   week: { flexDirection: 'row', gap: 5 },
 });

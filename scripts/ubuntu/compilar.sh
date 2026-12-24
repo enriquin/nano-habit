@@ -3,6 +3,7 @@
 #
 #   bash scripts/ubuntu/compilar.sh              AAB para Google Play (production)
 #   bash scripts/ubuntu/compilar.sh preview      APK para probar
+#   bash scripts/ubuntu/compilar.sh development  APK con recarga en caliente
 #   bash scripts/ubuntu/compilar.sh login        inicia sesión en Expo
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/entorno.sh"

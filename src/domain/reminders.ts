@@ -1,11 +1,22 @@
-import { addDays, atTime, toDay, type Day } from './day';
-import { daysOf, isPending, startOf, type Habit, type Marks } from './habit';
+import { addDays, atTime, dayOfMonth, toDay, weekdayNames, weekdayOf, type Day } from './day';
+import { daysOf, isPending, isPeriodic, periodOf, startOf, type Habit, type Marks } from './habit';
 import type { Settings } from './settings';
 
-export type Reminder = { kind: 'night' | 'morning'; at: Date; title: string; body: string };
+/** `night` y `morning` son los avisos generales; `habit`, el de un hábito con hora propia. */
+export type Reminder = { kind: 'night' | 'morning' | 'habit'; at: Date; title: string; body: string };
 
-/** Dos avisos al día durante 14 días son 28, por debajo de los 64 pendientes que admite iOS. */
+/** Los avisos generales de hábitos diarios y de días concretos se programan para dos semanas. */
 export const REMINDER_DAYS = 14;
+
+/**
+ * Los semanales y mensuales avisan solo el último día de su periodo y los de hora propia no deben
+ * fallar aunque no se abra la app, así que se miran más lejos: en 62 días siempre hay dos finales
+ * de mes.
+ */
+export const PLAN_DAYS = 62;
+
+/** iOS solo admite 64 notificaciones pendientes: se programan las más próximas. */
+export const MAX_REMINDERS = 60;
 
 type Input = {
   settings: Settings;
@@ -15,74 +26,191 @@ type Input = {
   now: Date;
 };
 
-/**
- * Avisos de los próximos 14 días, suponiendo que no se marca nada más. Se recalcula con cada
- * cambio, así que esa suposición siempre es la correcta para lo que queda por venir.
- *
- * - Noche: si ese día sigue sin ninguna marca y tocaba algún hábito.
- * - Mañana: cuántos días con hábitos previstos se llevan sin marcar.
- */
-export function planReminders({ settings, habits, marks, now }: Input): Reminder[] {
-  const active = habits.filter(({ archivedAt }) => archivedAt === null);
-  if (active.length === 0) return [];
+/** Hábito con su propia hora de aviso. No entra en los avisos generales ni los cancela al marcarlo. */
+type TimedHabit = Habit & { reminderTime: string };
+const isTimed = (habit: Habit): habit is TimedHabit => habit.reminderTime !== null;
 
-  const today = toDay(now);
-  const earliest = active.map((habit) => startOf(habit, marks)).reduce((a, b) => (a < b ? a : b));
-  const hasMarks = (day: Day) => habits.some(({ id }) => daysOf(marks, id).has(day));
-  const pendingOn = (day: Day) => active.filter((habit) => isPending(habit, marks, day, settings.firstWeekday));
+/** La misma entrada, solo con los hábitos que dependen de los avisos generales. */
+const generalOnly = <T extends Input>(input: T): T => ({ ...input, habits: input.habits.filter((habit) => !isTimed(habit)) });
 
-  const missedBefore = (day: Day) => {
-    let missed = 0;
-    for (let d = addDays(day, -1); d >= earliest && !hasMarks(d); d = addDays(d, -1)) {
-      if (pendingOn(d).length > 0) missed += 1;
-    }
-    return missed;
-  };
-
-  const reminders: Reminder[] = [];
-  for (let i = 0; i < REMINDER_DAYS; i++) {
-    const day = addDays(today, i);
-    if (hasMarks(day)) continue;
-
-    const missed = missedBefore(day);
-    if (settings.morningEnabled && missed > 0) {
-      reminders.push({
-        kind: 'morning',
-        at: atTime(day, settings.morningTime),
-        title: `Llevas ${missed} ${missed === 1 ? 'día' : 'días'} sin marcar`,
-        body: 'Hoy es buen momento para retomarlo.',
-      });
-    }
-
-    const pending = pendingOn(day);
-    if (settings.nightEnabled && pending.length > 0) {
-      reminders.push({
-        kind: 'night',
-        at: atTime(day, settings.nightTime),
-        title: 'Hoy te falta marcar',
-        body: pending.map(({ name }) => name).join(', '),
-      });
-    }
-  }
-  return reminders.filter(({ at }) => at > now);
+/** Último día de la semana o del mes en curso para un hábito semanal o mensual; `null` si no lo es. */
+function closingDay({ scheduleType }: Habit, day: Day, { firstWeekday }: Settings): Day | null {
+  return isPeriodic(scheduleType) ? (periodOf(scheduleType, day, firstWeekday).at(-1) as Day) : null;
 }
 
-/** Texto de la tarjeta de Hoy que anticipa el aviso de la noche. `null` si no hay nada que decir. */
-export function describeTonight(
-  input: Input & { allowed: boolean; exact: boolean },
-): { title: string; detail: string } | null {
-  const { settings, habits, marks, now, allowed, exact } = input;
-  const today = toDay(now);
-  const pending = habits.filter((h) => h.archivedAt === null && isPending(h, marks, today, settings.firstWeekday));
-  const markedToday = habits.some(({ id }) => daysOf(marks, id).has(today));
+const hasMarks = ({ habits, marks }: Input, day: Day) => habits.some(({ id }) => daysOf(marks, id).has(day));
 
-  if (pending.length === 0) {
-    return markedToday ? { title: 'Día completo', detail: 'Hoy no recibirás ningún aviso' } : null;
+const pendingOn = ({ habits, marks, settings }: Input, day: Day) =>
+  habits.filter((habit) => habit.archivedAt === null && isPending(habit, marks, day, settings.firstWeekday));
+
+/** A los semanales y mensuales solo se les avisa el último día, si no se ha llegado al mínimo. */
+const isReminderDay = (habit: Habit, day: Day, settings: Settings) =>
+  !isPeriodic(habit.scheduleType) || closingDay(habit, day, settings) === day;
+
+/**
+ * Hábitos por los que avisan ese día la noche y la mañana:
+ *
+ * - `regular`: los diarios y de días concretos que tocan, mientras no se haya marcado nada.
+ * - `closing`: los semanales y mensuales cuyo periodo termina. Es su único aviso, así que llega
+ *   aunque ese día se haya marcado otro hábito.
+ */
+function dueOn(input: Input, day: Day): { regular: Habit[]; closing: Habit[]; all: Habit[] } {
+  const marked = hasMarks(input, day);
+  const all = pendingOn(input, day).filter(
+    (habit) => isReminderDay(habit, day, input.settings) && (isPeriodic(habit.scheduleType) || !marked),
+  );
+  return {
+    all,
+    regular: all.filter(({ scheduleType }) => !isPeriodic(scheduleType)),
+    closing: all.filter(({ scheduleType }) => isPeriodic(scheduleType)),
+  };
+}
+
+const timedOn = (input: Input, day: Day) =>
+  pendingOn(input, day).filter(isTimed).filter((habit) => isReminderDay(habit, day, input.settings));
+
+const namesOf = (habits: Habit[]) => habits.map(({ name }) => name).join(', ');
+
+/** 'Hoy termina la semana', 'Hoy termina el mes' o 'Hoy terminan la semana y el mes'. */
+function describeClosing(closing: Habit[]): string {
+  const weekly = closing.some(({ scheduleType }) => scheduleType === 'weekly');
+  const monthly = closing.some(({ scheduleType }) => scheduleType === 'monthly');
+  if (weekly && monthly) return 'Hoy terminan la semana y el mes';
+  return weekly ? 'Hoy termina la semana' : 'Hoy termina el mes';
+}
+
+/** Días seguidos hasta `day`, sin incluirlo, en que tocaba algo y no se marcó nada. */
+function missedBefore(input: Input, day: Day): number {
+  const { habits, marks } = input;
+  const regular = habits.filter(({ archivedAt, scheduleType }) => archivedAt === null && !isPeriodic(scheduleType));
+  if (regular.length === 0) return 0;
+  const earliest = regular.map((habit) => startOf(habit, marks)).reduce((a, b) => (a < b ? a : b));
+  let missed = 0;
+  for (let d = addDays(day, -1); d >= earliest && !hasMarks(input, d); d = addDays(d, -1)) {
+    if (pendingOn({ ...input, habits: regular }, d).length > 0) missed += 1;
   }
-  const title = `Te falta: ${pending.map(({ name }) => name).join(', ')}`;
-  if (markedToday) return { title, detail: 'Ya has marcado algo, así que hoy no te aviso' };
-  if (!settings.nightEnabled) return { title, detail: 'El aviso de la noche está desactivado' };
-  if (!allowed) return { title, detail: 'Permite las notificaciones en Ajustes para recibir el aviso' };
-  if (atTime(today, settings.nightTime) <= now) return { title, detail: 'Todavía puedes marcarlo antes de medianoche' };
-  return { title, detail: `Si no marcas nada, te aviso ${exact ? 'a' : 'hacia'} las ${settings.nightTime}` };
+  return missed;
+}
+
+/** Avisos de la noche (qué falta) y de la mañana (días sin marcar, y qué semana o mes termina hoy). */
+function planGeneral(input: Input): Reminder[] {
+  const { settings, now } = input;
+  const today = toDay(now);
+  let missed = missedBefore(input, today);
+
+  const reminders: Reminder[] = [];
+  for (let i = 0; i < PLAN_DAYS; i++) {
+    const day = addDays(today, i);
+    const { all, regular, closing } = dueOn(input, day);
+    const inWindow = i < REMINDER_DAYS;
+
+    const retake = inWindow && regular.length > 0 && missed > 0;
+    if (settings.morningEnabled && (retake || closing.length > 0)) {
+      const at = atTime(day, settings.morningTime);
+      const ending = describeClosing(closing);
+      reminders.push(
+        retake
+          ? {
+              kind: 'morning',
+              at,
+              title: `Llevas ${missed} ${missed === 1 ? 'día' : 'días'} sin marcar`,
+              body: closing.length > 0 ? `${ending} y te falta: ${namesOf(closing)}` : 'Hoy es buen momento para retomarlo.',
+            }
+          : { kind: 'morning', at, title: ending, body: `Te falta: ${namesOf(closing)}` },
+      );
+    }
+    if (settings.nightEnabled && (inWindow ? all : closing).length > 0) {
+      reminders.push({ kind: 'night', at: atTime(day, settings.nightTime), title: 'Hoy te falta marcar', body: namesOf(all) });
+    }
+
+    if (hasMarks(input, day)) missed = 0;
+    else if (regular.length > 0) missed += 1;
+  }
+  return reminders;
+}
+
+/** Un aviso por hora, cada día que toca, hasta que se marque. Los que coinciden van juntos. */
+function planTimed(input: Input): Reminder[] {
+  if (!input.habits.some(isTimed)) return [];
+  const today = toDay(input.now);
+  return Array.from({ length: PLAN_DAYS }, (_, i) => addDays(today, i)).flatMap((day) => {
+    const due = timedOn(input, day);
+    return [...new Set(due.map(({ reminderTime }) => reminderTime))].map(
+      (time): Reminder => ({
+        kind: 'habit',
+        at: atTime(day, time),
+        title: namesOf(due.filter(({ reminderTime }) => reminderTime === time)),
+        body: 'Es la hora. Márcalo cuando lo hagas.',
+      }),
+    );
+  });
+}
+
+/**
+ * Próximos avisos, suponiendo que no se marca nada más. Se recalcula con cada cambio, así que esa
+ * suposición siempre es la correcta para lo que queda por venir.
+ */
+export function planReminders(input: Input): Reminder[] {
+  return [...planGeneral(generalOnly(input)), ...planTimed(input)]
+    .filter(({ at }) => at > input.now)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, MAX_REMINDERS);
+}
+
+type CardInput = Input & { allowed: boolean; exact: boolean };
+
+/** Texto de la tarjeta de Hoy que anticipa los próximos avisos. `null` si no hay nada que decir. */
+export function describeTonight(input: CardInput): { title: string; detail: string } | null {
+  const today = toDay(input.now);
+  const pending = pendingOn(input, today);
+  if (pending.length === 0) {
+    return hasMarks(input, today) ? { title: 'Día completo', detail: 'Hoy no recibirás ningún aviso' } : null;
+  }
+  const title = `Te falta: ${namesOf(pending)}`;
+
+  const next = timedOn(input, today)
+    .filter(({ reminderTime }) => atTime(today, reminderTime) > input.now)
+    .sort((a, b) => a.reminderTime.localeCompare(b.reminderTime))[0];
+  const general = pending.some((habit) => !isTimed(habit)) ? describeGeneral(generalOnly(input)) : null;
+  if (!input.allowed && (next || !general)) {
+    return { title, detail: 'Permite las notificaciones en Ajustes para recibir el aviso' };
+  }
+  if (next) {
+    const own = `${next.name}: te aviso ${at(input, next.reminderTime)}`;
+    return { title, detail: general ? `${own}. ${general}` : own };
+  }
+  return { title, detail: general ?? describeWait(input, pending.filter(isTimed)) };
+}
+
+const at = ({ exact }: CardInput, time: string) => `${exact ? 'a' : 'hacia'} las ${time}`;
+
+/** Qué hará el aviso de la noche con lo que falta hoy. */
+function describeGeneral(input: CardInput): string {
+  const { settings, now, allowed } = input;
+  const today = toDay(now);
+  const pending = pendingOn(input, today);
+  const { all: due, closing } = dueOn(input, today);
+  if (due.length === 0 && pending.some(({ scheduleType }) => !isPeriodic(scheduleType))) {
+    return 'Ya has marcado algo, así que esta noche no te aviso';
+  }
+  if (!settings.nightEnabled) return 'El aviso de la noche está desactivado';
+  if (!allowed) return 'Permite las notificaciones en Ajustes para recibir el aviso';
+  if (due.length === 0) return describeWait(input, pending.map((habit) => ({ ...habit, reminderTime: settings.nightTime })));
+  if (atTime(today, settings.nightTime) <= now) return 'Todavía puedes marcarlo antes de medianoche';
+  if (closing.length > 0) return `${describeClosing(closing)}: si no lo marcas, te aviso ${at(input, settings.nightTime)}`;
+  return `Si no marcas nada, te aviso ${at(input, settings.nightTime)}`;
+}
+
+/** Lo que falta no tiene más avisos hoy: o ya pasó la hora, o llegará al terminar la semana o el mes. */
+function describeWait(input: CardInput, pending: TimedHabit[]): string {
+  const today = toDay(input.now);
+  const [next] = pending
+    .filter((habit) => !isReminderDay(habit, today, input.settings))
+    .map((habit) => ({ day: closingDay(habit, today, input.settings) as Day, time: habit.reminderTime }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  if (!next || pending.some((habit) => isReminderDay(habit, today, input.settings))) {
+    return 'Todavía puedes marcarlo antes de medianoche';
+  }
+  const when = next.day < addDays(today, 7) ? `el ${weekdayNames[weekdayOf(next.day)]}` : `el día ${dayOfMonth(next.day)}`;
+  return `Si no llegas al mínimo, te aviso ${when} ${at(input, next.time)}`;
 }

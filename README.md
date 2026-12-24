@@ -33,7 +33,8 @@ Para iOS y Android, sin cuentas y sin servidor.
 | ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. |
 | 🔥 **Rachas justas** | Los días que no tocan no rompen la racha, y hoy tampoco hasta que termina. |
 | 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, el detalle de cada hábito y una tabla con todo tu histórico. |
-| 🔔 **Avisos con criterio** | Por la noche, solo si no has marcado nada. Por la mañana, cuántos días llevas sin marcar. |
+| 🔔 **Avisos con criterio** | A la hora que elijas y según la frecuencia: los diarios, cada día; los semanales, al acabar la semana; los mensuales, el último día del mes. |
+| ⏰ **Recordatorios con hora** | Para lo que no puede esperar, como una medicación: elige los días y la hora, y te avisará con sonido. |
 | 🗓️ **A tu ritmo** | Diario, días concretos, semanal o mensual. La racha cuenta días, semanas o meses. |
 | 🔒 **Tus datos son tuyos** | Se guardan en el móvil. Exporta a JSON o CSV e importa tu copia cuando quieras. |
 
@@ -107,6 +108,7 @@ bash scripts/ubuntu/preparar.sh           # una vez: Node, JDK, SDK de Android y
 bash scripts/ubuntu/compilar.sh login     # una vez: sesión de Expo
 bash scripts/ubuntu/compilar.sh           # AAB para Google Play
 bash scripts/ubuntu/compilar.sh preview   # APK para probar
+bash scripts/ubuntu/compilar.sh development   # APK con recarga en caliente (npx expo start --dev-client)
 ```
 
 El resultado queda en `builds/`, que no se sube a Git, firmado con la misma clave que en EAS. En un

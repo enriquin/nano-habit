@@ -9,7 +9,7 @@ cada día los que ha cumplido. Todo funciona en local, sin cuenta ni servidor.
 
 - Rejilla diaria de hábitos × días.
 - Pantalla de estadísticas.
-- Avisos locales a las 22:00 y a las 9:00.
+- Avisos locales por la noche y por la mañana (22:00 y 9:00, si no se cambian).
 - Wizard para crear un hábito.
 - Pantalla de ajustes.
 - Datos incluidos en la copia de seguridad de iOS y Android, más exportar/importar manual.
@@ -68,7 +68,7 @@ docs/
 
 ```
 Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_period,
-         sort_order, created_at, archived_at)
+         reminder_time, sort_order, created_at, archived_at)
 Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note)   -- UNIQUE(habit_id, day)
 Setting (key, value)
 ```
@@ -82,15 +82,31 @@ Setting (key, value)
 - **Estadísticas en SQL**: las rachas son un problema de *gaps and islands* y se resuelven con
   window functions (`ROW_NUMBER`), que SQLite soporta. `domain/streaks` contiene la definición de
   referencia y un test comprueba con datos aleatorios que el SQL da lo mismo.
-- **Configuración**: los ajustes (avisos activados, horas, tema, primer día de la semana) viven
+- **Configuración**: los ajustes (nombre, avisos activados, horas, tema, primer día de la semana) viven
   en `Setting`, dentro de la misma base de datos.
 
 ## 5. Avisos
 
-Dos avisos locales:
+Dos avisos locales, con la hora que elija el usuario:
 
-- **22:00**: "te falta marcar", solo si hoy no se ha marcado nada.
-- **9:00**: "llevas X días sin marcar".
+- **Noche (22:00)**: "hoy te falta marcar".
+- **Mañana (9:00)**: "llevas X días sin marcar" o "hoy termina la semana / el mes".
+
+Los días dependen de la frecuencia de cada hábito:
+
+| Frecuencia | Cuándo avisa |
+|---|---|
+| Diaria y días concretos | Los días que tocan, mientras ese día no se haya marcado nada. El de la mañana, desde el primer día fallado |
+| Semanal | El último día de la semana, si no se ha llegado al mínimo. Es el domingo cuando la semana empieza en lunes |
+| Mensual | El último día del mes, si no se ha llegado al mínimo |
+
+Un hábito puede tener **recordatorio propio** (por ejemplo, una medicación): avisa a su hora los días
+que le tocan hasta que se marca. No entra en los avisos de noche y mañana, y marcarlo tampoco los
+cancela. Va en otro canal de Android, con sonido propio (`assets/sounds/recordatorio.wav`) y aviso en
+pantalla; en silencio o en No molestar no suena.
+
+El aviso semanal o mensual llega aunque ese día se haya marcado otro hábito, porque es el único. Si
+coinciden varios, van juntos en una sola notificación.
 
 Una notificación local programada no puede evaluar una condición al dispararse, y la ejecución
 en segundo plano no es fiable en ninguna de las dos plataformas. Por eso se replanifica cada vez
@@ -98,7 +114,8 @@ que cambia el estado:
 
 1. Al abrir la app o marcar algo, se cancelan las notificaciones pendientes.
 2. Se programan los próximos 14 días con el texto ya calculado (hoy a las 22:00, mañana a las
-   9:00 "llevas 1 día", pasado "llevas 2 días"…).
+   9:00 "llevas 1 día", pasado "llevas 2 días"…) y los finales de semana y de mes y los
+   recordatorios propios de los próximos 62.
 3. Si el usuario marca hoy, desaparece la de las 22:00 y la secuencia se recalcula.
 
 El planificador es una función pura: `(configuración, marcas, fecha actual) → lista de
@@ -112,7 +129,7 @@ Los días en que no toca ningún hábito ni avisan ni cuentan como días sin mar
 
 Restricciones:
 
-- **iOS** admite 64 notificaciones pendientes; la ventana de 14 días × 2 avisos usa 28.
+- **iOS** admite 64 notificaciones pendientes; se programan las 60 más próximas.
 - **Android 13+** exige pedir el permiso `POST_NOTIFICATIONS`.
 - **Android 13+** da el permiso por denegado aunque nunca se haya pedido. Por eso la app recuerda si ya
   lo ha pedido (`deviceState`), fuera de los datos del usuario.
@@ -150,15 +167,15 @@ instalación: no se exporta ni entra en la copia de Android.
 
 Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXSpJzsvJP>
 
-1. **Hoy**: una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
+1. **Hoy**: saludo con el nombre (hasta 20 letras; se pide al estrenar la app), una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
    progreso del día y una tarjeta que anticipa el aviso de las 22:00.
 2. **Estadísticas**: racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
    porcentaje por hábito. La vista Grid es una tabla de solo lectura con días en filas y hábitos en
    columnas.
 3. **Nuevo hábito** (wizard de 2 pasos):
    - Paso 1: nombre con sugerencias, icono y color.
-   - Paso 2: frecuencia y resumen.
-4. **Ajustes**: los dos avisos, tema, primer día de la semana, copia de seguridad,
+   - Paso 2: frecuencia, recordatorio a una hora y resumen.
+4. **Ajustes**: nombre, los dos avisos y su hora, tema, primer día de la semana, copia de seguridad,
    exportar/importar y hábitos archivados.
 
 Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
@@ -219,8 +236,8 @@ cambiar una regla no afecta a las pantallas.
 | Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |
 | Lo que aún se puede cumplir | Hoy, la semana y el mes en curso nunca rompen una racha ni bajan el cumplimiento |
 | Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito. Los mensuales cuentan los meses completos que tocan ese periodo |
-| Cuándo se pide un hábito mensual | Entra en "Te falta" y en los avisos solo al acercarse fin de mes: la última semana si falta una vez, antes si faltan más |
-| Aviso de las 9:00 | Desde el primer día sin marcar |
+| Cuándo se pide un hábito mensual | Entra en "Te falta" al acercarse fin de mes: la última semana si falta una vez, antes si faltan más |
+| Aviso de la mañana | Desde el primer día sin marcar, y al terminar la semana o el mes si falta algo |
 | "Sin marcar" | Ningún hábito marcado ese día |
 | Tema | Opción Sistema / Claro / Oscuro en Ajustes |
 

@@ -120,15 +120,19 @@ export class Repository {
     };
   }
 
-  /** Sustituye todos los datos por los de la copia. Si algo falla, se queda todo como estaba. */
+  /**
+   * Sustituye todos los datos por los de la copia. Si algo falla, se queda todo como estaba. Las
+   * copias anteriores no llevan el nombre: en ese caso se conserva el actual.
+   */
   importData(backup: BackupData) {
+    const imported = { ...backup.settings, userName: backup.settings.userName ?? this.settings().userName };
     this.db.transaction((tx) => {
       tx.delete(entries).run();
       tx.delete(habits).run();
       tx.delete(settings).run();
       for (const rows of chunks(backup.habits)) tx.insert(habits).values(rows).run();
       for (const rows of chunks(backup.entries)) tx.insert(entries).values(rows).run();
-      const rows = Object.entries(backup.settings).map(([key, value]) => ({ key, value: JSON.stringify(value) }));
+      const rows = Object.entries(imported).map(([key, value]) => ({ key, value: JSON.stringify(value) }));
       tx.insert(settings).values(rows).run();
     });
     this.changed();

@@ -1,4 +1,4 @@
-import { diffDays, monthOf, orderedWeekdays, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
+import { diffDays, isValidTime, monthOf, orderedWeekdays, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
 
 export type ScheduleType = 'daily' | 'days' | 'weekly' | 'monthly';
 
@@ -14,6 +14,8 @@ export type HabitDraft = {
   scheduleDays: Weekday[];
   /** Mínimo de veces por semana o por mes; solo se usa con `weekly` y `monthly`. */
   timesPerPeriod: number;
+  /** Hora 'HH:MM' de su propio aviso. Con `null` entra en los avisos generales de noche y mañana. */
+  reminderTime: string | null;
 };
 
 export type Habit = HabitDraft & {
@@ -107,16 +109,19 @@ export function progressOn(habits: Habit[], marks: Marks, day: Day, firstWeekday
 
 export const isValidName = (name: string) => name.trim().length > 0 && name.trim().length <= MAX_NAME_LENGTH;
 
-export const isValidSchedule = ({ scheduleType, scheduleDays, timesPerPeriod }: Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerPeriod'>) =>
+type Schedule = Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerPeriod' | 'reminderTime'>;
+
+export const isValidSchedule = ({ scheduleType, scheduleDays, timesPerPeriod, reminderTime }: Schedule) =>
+  (reminderTime === null || isValidTime(reminderTime)) &&
   (scheduleType !== 'days' || scheduleDays.length > 0) &&
   (!isPeriodic(scheduleType) ||
     (Number.isInteger(timesPerPeriod) && timesPerPeriod >= 1 && timesPerPeriod <= MAX_TIMES[scheduleType]));
 
-/** 'todos los días', 'L, X, V' o 'al menos 3 veces por semana'. */
-export function describeSchedule(
-  { scheduleType, scheduleDays, timesPerPeriod }: Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerPeriod'>,
-  firstWeekday: Weekday,
-): string {
+/** 'todos los días', 'L, X, V, a las 08:00' o 'al menos 3 veces por semana'. */
+export const describeSchedule = (schedule: Schedule, firstWeekday: Weekday): string =>
+  describeDays(schedule, firstWeekday) + (schedule.reminderTime === null ? '' : `, a las ${schedule.reminderTime}`);
+
+function describeDays({ scheduleType, scheduleDays, timesPerPeriod }: Schedule, firstWeekday: Weekday): string {
   if (scheduleType === 'daily') return 'todos los días';
   if (isPeriodic(scheduleType)) {
     return `al menos ${timesPerPeriod} ${timesPerPeriod === 1 ? 'vez' : 'veces'} ${scheduleType === 'weekly' ? 'por semana' : 'al mes'}`;

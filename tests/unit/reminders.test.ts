@@ -1,6 +1,6 @@
 import { toDay } from '@/domain/day';
 import type { Habit, Marks } from '@/domain/habit';
-import { describeTonight, planReminders, REMINDER_DAYS } from '@/domain/reminders';
+import { describeTonight, MAX_REMINDERS, planReminders, REMINDER_DAYS } from '@/domain/reminders';
 import { defaultSettings, type Settings } from '@/domain/settings';
 
 import { habit, marksOf } from '../helpers/habits';
@@ -55,22 +55,76 @@ it('los días en que no toca nada ni avisan ni cuentan', () => {
   expect(plan({ habits }).slice(0, 5)).toEqual([
     '12-25 09:00 Llevas 1 día sin marcar',
     '12-25 22:00 Hoy te falta marcar',
-    '12-26 09:00 Llevas 2 días sin marcar',
-    '12-27 09:00 Llevas 2 días sin marcar',
     '12-28 09:00 Llevas 2 días sin marcar',
+    '12-28 22:00 Hoy te falta marcar',
+    '12-30 09:00 Llevas 3 días sin marcar',
   ]);
 });
 
-it('un hábito semanal ya cumplido no avisa hasta la semana siguiente', () => {
+it('un hábito semanal solo avisa el último día de la semana', () => {
   const habits = [habit({ scheduleType: 'weekly', timesPerPeriod: 2 })];
-  expect(plan({ habits, marks: marksOf({ 1: ['2026-12-21', '2026-12-22'] }) })[0]).toBe('12-28 22:00 Hoy te falta marcar');
+  expect(plan({ habits }).slice(0, 4)).toEqual([
+    '12-27 09:00 Hoy termina la semana',
+    '12-27 22:00 Hoy te falta marcar',
+    '01-03 09:00 Hoy termina la semana',
+    '01-03 22:00 Hoy te falta marcar',
+  ]);
+  expect(plan({ habits, settings: { firstWeekday: 0 } })[0]).toBe('12-26 09:00 Hoy termina la semana');
 });
 
-it('un hábito mensual no da avisos hasta que se acerca el fin de mes', () => {
+it('un hábito semanal ya cumplido no avisa hasta que termina la semana siguiente', () => {
+  const habits = [habit({ scheduleType: 'weekly', timesPerPeriod: 2 })];
+  expect(plan({ habits, marks: marksOf({ 1: ['2026-12-21', '2026-12-22'] }) })[0]).toBe('01-03 09:00 Hoy termina la semana');
+});
+
+it('un hábito mensual solo avisa el último día del mes, aunque falte mucho', () => {
   const habits = [habit({ scheduleType: 'monthly', timesPerPeriod: 1 })];
-  expect(plan({ habits })[0]).toBe('12-25 22:00 Hoy te falta marcar');
-  expect(plan({ habits, now: new Date(2026, 11, 5) })).toEqual([]);
-  expect(plan({ habits, marks: marksOf({ 1: ['2026-12-10'] }) })).toEqual([]);
+  expect(plan({ habits, now: new Date(2026, 11, 1) })).toEqual([
+    '12-31 09:00 Hoy termina el mes',
+    '12-31 22:00 Hoy te falta marcar',
+    '01-31 09:00 Hoy termina el mes',
+    '01-31 22:00 Hoy te falta marcar',
+  ]);
+  expect(plan({ habits, marks: marksOf({ 1: ['2026-12-10'] }) })[0]).toBe('01-31 09:00 Hoy termina el mes');
+});
+
+it('mezcla frecuencias: cada día avisa solo de lo que corresponde', () => {
+  const habits = [
+    habit({ id: 1, name: 'Leer', createdAt: '2026-12-26' }),
+    habit({ id: 2, name: 'Correr', scheduleType: 'weekly', timesPerPeriod: 1 }),
+    habit({ id: 3, name: 'Ahorrar', scheduleType: 'monthly', timesPerPeriod: 1 }),
+  ];
+  const text = (day: string, marks = none) =>
+    planReminders({ habits, marks, now: new Date(2026, 11, 26, 12), settings: defaultSettings })
+      .filter(({ at: date }) => toDay(date) === day)
+      .map(({ title, body }) => `${title} | ${body}`);
+
+  expect(text('2026-12-26')).toEqual(['Hoy te falta marcar | Leer']);
+  expect(text('2026-12-27')).toEqual([
+    'Llevas 1 día sin marcar | Hoy termina la semana y te falta: Correr',
+    'Hoy te falta marcar | Leer, Correr',
+  ]);
+  expect(text('2026-12-31')).toEqual([
+    'Llevas 5 días sin marcar | Hoy termina el mes y te falta: Ahorrar',
+    'Hoy te falta marcar | Leer, Ahorrar',
+  ]);
+  // Marcar el diario no se lleva por delante el único aviso de la semana.
+  expect(text('2026-12-27', marksOf({ 1: ['2026-12-27'] }))).toEqual([
+    'Hoy termina la semana | Te falta: Correr',
+    'Hoy te falta marcar | Correr',
+  ]);
+});
+
+it('si la semana y el mes terminan a la vez, lo dice en un solo aviso', () => {
+  const habits = [
+    habit({ id: 1, scheduleType: 'weekly', timesPerPeriod: 1 }),
+    habit({ id: 2, scheduleType: 'monthly', timesPerPeriod: 1 }),
+  ];
+  // El 31 de enero de 2027 es domingo.
+  expect(plan({ habits, now: new Date(2027, 0, 31, 8) }).slice(0, 2)).toEqual([
+    '01-31 09:00 Hoy terminan la semana y el mes',
+    '01-31 22:00 Hoy te falta marcar',
+  ]);
 });
 
 it('respeta los ajustes', () => {
@@ -93,9 +147,55 @@ it('mantiene la hora local cuando cambia la hora', () => {
   ]);
 });
 
-it('nunca supera los 28 avisos', () => {
-  const habits = [habit({ createdAt: '2026-01-01' })];
-  expect(plan({ habits, now: at(0) })).toHaveLength(REMINDER_DAYS * 2);
+it('nunca llega a los 64 avisos pendientes que admite iOS', () => {
+  const daily = habit({ createdAt: '2026-01-01' });
+  expect(plan({ habits: [daily], now: at(0) })).toHaveLength(REMINDER_DAYS * 2);
+
+  const habits = [
+    daily,
+    habit({ id: 2, scheduleType: 'weekly', timesPerPeriod: 1 }),
+    habit({ id: 3, scheduleType: 'monthly', timesPerPeriod: 1 }),
+  ];
+  for (let day = 0; day < 31; day++) {
+    const reminders = planReminders({ habits, marks: none, now: new Date(2026, 11, 24 + day), settings: defaultSettings });
+    expect(reminders.length).toBeLessThanOrEqual(46);
+  }
+
+  // Con muchas horas distintas se quedan las más próximas, en orden.
+  const timed = Array.from({ length: 6 }, (_, i) => habit({ id: 10 + i, reminderTime: `1${i}:00` }));
+  const reminders = planReminders({ habits: [...habits, ...timed], marks: none, now: at(0), settings: defaultSettings });
+  expect(reminders).toHaveLength(MAX_REMINDERS);
+  expect(toDay(reminders.at(-1)!.at) < '2027-01-03').toBe(true);
+});
+
+describe('hábitos con hora propia', () => {
+  const pills = habit({ id: 5, name: 'Medicación', scheduleType: 'days', scheduleDays: [1, 4], reminderTime: '14:30' });
+
+  it('avisa a su hora los días elegidos, sin entrar en los avisos generales', () => {
+    expect(plan({ habits: [pills] }).slice(0, 3)).toEqual(['12-24 14:30 Medicación', '12-28 14:30 Medicación', '12-31 14:30 Medicación']);
+    expect(plan({ habits: [pills], settings: { nightEnabled: false, morningEnabled: false } })[0]).toBe('12-24 14:30 Medicación');
+  });
+
+  it('al marcarlo se cancela solo el suyo, y el de la noche sigue', () => {
+    const habits = [habit({ createdAt: '2026-12-24' }), pills];
+    const lines = plan({ habits, marks: marksOf({ 5: ['2026-12-24'] }) });
+    expect(lines[0]).toBe('12-24 22:00 Hoy te falta marcar');
+    expect(lines).toContain('12-28 14:30 Medicación');
+  });
+
+  it('marcar otro hábito no lo cancela', () => {
+    expect(plan({ habits: [habit(), pills], marks: marksOf({ 1: ['2026-12-24'] }) })[0]).toBe('12-24 14:30 Medicación');
+  });
+
+  it('los que coinciden en la hora van en un solo aviso', () => {
+    const other = habit({ id: 6, name: 'Agua', reminderTime: '14:30' });
+    expect(plan({ habits: [pills, other] }).slice(0, 2)).toEqual(['12-24 14:30 Medicación, Agua', '12-25 14:30 Agua']);
+  });
+
+  it('uno semanal avisa a su hora el último día de la semana', () => {
+    const weekly = habit({ name: 'Correr', scheduleType: 'weekly', timesPerPeriod: 1, reminderTime: '10:00' });
+    expect(plan({ habits: [weekly] })[0]).toBe('12-27 10:00 Correr');
+  });
 });
 
 describe('tarjeta de Hoy', () => {
@@ -113,7 +213,7 @@ describe('tarjeta de Hoy', () => {
     expect(tonight()).toEqual({ title: 'Te falta: Leer, Correr', detail: 'Si no marcas nada, te aviso a las 22:00' });
     expect(tonight({ marks: marksOf({ 1: ['2026-12-24'] }) })).toEqual({
       title: 'Te falta: Correr',
-      detail: 'Ya has marcado algo, así que hoy no te aviso',
+      detail: 'Ya has marcado algo, así que esta noche no te aviso',
     });
     expect(tonight({ marks: marksOf({ 1: ['2026-12-24'], 2: ['2026-12-24'] }) })?.title).toBe('Día completo');
   });
@@ -123,6 +223,32 @@ describe('tarjeta de Hoy', () => {
     expect(tonight({ settings: { nightEnabled: false } })?.detail).toMatch(/desactivado/);
     expect(tonight({ allowed: false })?.detail).toMatch(/Permite las notificaciones/);
     expect(tonight({ now: at(22, 1) })?.detail).toMatch(/antes de medianoche/);
+  });
+
+  it('con semanales y mensuales dice qué día llegará el aviso', () => {
+    const weekly = habit({ name: 'Correr', scheduleType: 'weekly', timesPerPeriod: 1 });
+    const monthly = habit({ id: 2, name: 'Ahorrar', scheduleType: 'monthly', timesPerPeriod: 1 });
+    expect(tonight({ habits: [weekly] })).toEqual({ title: 'Te falta: Correr', detail: 'Si no llegas al mínimo, te aviso el domingo a las 22:00' });
+    expect(tonight({ habits: [monthly], now: new Date(2026, 11, 25, 12) })?.detail).toBe('Si no llegas al mínimo, te aviso el jueves a las 22:00');
+    expect(tonight({ habits: [weekly], now: new Date(2026, 11, 27, 12) })?.detail).toBe('Hoy termina la semana: si no lo marcas, te aviso a las 22:00');
+  });
+
+  it('anuncia la hora propia y, después, lo que hará la noche', () => {
+    const pills = habit({ id: 5, name: 'Medicación', reminderTime: '14:30' });
+    expect(tonight({ habits: [pills] })?.detail).toBe('Medicación: te aviso a las 14:30');
+    expect(tonight({ habits: [pills], now: at(15) })?.detail).toBe('Todavía puedes marcarlo antes de medianoche');
+    expect(tonight({ habits: [pills], allowed: false })?.detail).toMatch(/Permite las notificaciones/);
+    expect(tonight({ habits: [pills, habit({ id: 1 })] })?.detail).toBe(
+      'Medicación: te aviso a las 14:30. Si no marcas nada, te aviso a las 22:00',
+    );
+  });
+
+  it('el último día avisa de lo semanal aunque ya se haya marcado otra cosa', () => {
+    const habits = [habit({ id: 1, name: 'Leer' }), habit({ id: 2, name: 'Correr', scheduleType: 'weekly', timesPerPeriod: 1 })];
+    expect(tonight({ habits, marks: marksOf({ 1: ['2026-12-27'] }), now: new Date(2026, 11, 27, 12) })).toEqual({
+      title: 'Te falta: Correr',
+      detail: 'Hoy termina la semana: si no lo marcas, te aviso a las 22:00',
+    });
   });
 
   it('calla si hoy no toca nada', () => {
