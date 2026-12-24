@@ -1,0 +1,180 @@
+# Plan técnico de Nano Habit
+
+## 1. Objetivo
+
+App móvil para iOS y Android de creación de hábitos. El usuario define sus hábitos y marca
+cada día los que ha cumplido. Todo funciona en local, sin cuenta ni servidor.
+
+### Alcance de la primera versión
+
+- Rejilla diaria de hábitos × días.
+- Pantalla de estadísticas.
+- Avisos locales a las 22:00 y a las 9:00.
+- Wizard para crear un hábito.
+- Pantalla de ajustes.
+- Datos incluidos en la copia de seguridad de iOS y Android, más exportar/importar manual.
+
+### Fuera de alcance por ahora
+
+- **Widget de pantalla de inicio**: pospuesto (ver sección 9).
+- Sincronización entre dispositivos, cuentas de usuario y backend.
+
+## 2. Stack
+
+React Native + Expo con TypeScript.
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **Expo / React Native** | TypeScript, UI nativa, buen ecosistema de animación, builds en la nube (EAS) | El widget exige algo de código nativo |
+| Flutter | UI muy pulida y consistente | Dart; el widget sigue siendo nativo |
+| .NET MAUI | C# | Ecosistema más débil; cuesta más lograr un diseño atractivo; el widget también es nativo |
+
+En las tres opciones el widget se escribe en nativo, así que deciden el lenguaje y el ecosistema.
+
+| Capa | Elección |
+|---|---|
+| Navegación | Expo Router |
+| Datos | SQLite (`expo-sqlite`) + Drizzle ORM (migraciones tipadas, `useLiveQuery`) |
+| Avisos | `expo-notifications` |
+| UI | Reanimated, Gesture Handler, Skia (gráficas y mapa de calor), `expo-haptics` |
+| Tests | Jest sobre el dominio |
+| Builds | EAS Build, con development build desde el principio |
+
+## 3. Arquitectura
+
+Cuatro capas, con dependencias solo hacia abajo:
+
+1. **UI**: pantallas y componentes (Expo Router).
+2. **Dominio**: TypeScript puro, sin React ni APIs nativas. Cálculo de rachas, calendario de
+   cada hábito y planificador de notificaciones. Es la capa que se testea con Jest.
+3. **Datos**: esquema Drizzle, migraciones y repositorios sobre SQLite.
+4. **Puentes nativos**: notificaciones, backup y, más adelante, widget.
+
+Estructura de carpetas prevista:
+
+```
+app/                 rutas de Expo Router (pantallas)
+src/
+  domain/            rachas, frecuencia, planificador de avisos (puro)
+  data/              esquema, migraciones, repositorios
+  ui/                componentes y tema
+  platform/          notificaciones, exportar/importar
+docs/
+```
+
+## 4. Modelo de datos
+
+```
+Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_week,
+         sort_order, created_at, archived_at)
+Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note)   -- UNIQUE(habit_id, day)
+Setting (key, value)
+```
+
+- **Fecha local, no timestamp**: `day` se guarda como fecha local en texto. Con timestamps UTC,
+  un viaje o un cambio de hora mueve las marcas de día.
+- **Archivar, no borrar**: `archived_at` conserva el histórico para las estadísticas.
+- **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`)
+  y `weekly` (N veces por semana, en `times_per_week`).
+- **Estadísticas en SQL**: las rachas son un problema de *gaps and islands* y se resuelven con
+  window functions (`ROW_NUMBER`), que SQLite soporta.
+- **Configuración**: los ajustes (avisos activados, horas, tema, primer día de la semana) viven
+  en `Setting`, dentro de la misma base de datos.
+
+## 5. Avisos
+
+Dos avisos locales:
+
+- **22:00**: "te falta marcar", solo si hoy no se ha marcado nada.
+- **9:00**: "llevas X días sin marcar".
+
+Una notificación local programada no puede evaluar una condición al dispararse, y la ejecución
+en segundo plano no es fiable en ninguna de las dos plataformas. Por eso se replanifica cada vez
+que cambia el estado:
+
+1. Al abrir la app o marcar algo, se cancelan las notificaciones pendientes.
+2. Se programan los próximos 14 días con el texto ya calculado (hoy a las 22:00, mañana a las
+   9:00 "llevas 1 día", pasado "llevas 2 días"…).
+3. Si el usuario marca hoy, desaparece la de las 22:00 y la secuencia se recalcula.
+
+El planificador es una función pura: `(configuración, marcas, fecha actual) → lista de
+notificaciones`. Se ejecuta en cada arranque, de modo que la app se recupera sola si el sistema
+borra las alarmas o tras restaurar un backup.
+
+Restricciones:
+
+- **iOS** admite 64 notificaciones pendientes; la ventana de 14 días × 2 avisos usa 28.
+- **Android 13+** exige pedir el permiso `POST_NOTIFICATIONS`.
+- Algunos fabricantes de Android (Xiaomi, Huawei) retrasan o eliminan alarmas.
+
+## 6. Copia de seguridad
+
+| Qué | Dónde vive | ¿Va en el backup del sistema? |
+|---|---|---|
+| Hábitos, marcas y configuración | SQLite, en el directorio de datos de la app | Sí |
+| Notificaciones programadas | Sistema operativo | No, se regeneran al arrancar |
+| Permiso de notificaciones | Sistema operativo | No, se vuelve a pedir |
+
+- **iOS**: la base de datos va en `Documents` o `Application Support`, que entran en la copia de
+  iCloud o del ordenador. No hay que marcarla como excluida.
+- **Android**: Auto Backup a Google Drive con `allowBackup` y `dataExtractionRules`. Límite de
+  25 MB, se ejecuta más o menos a diario con wifi y en reposo, y solo restaura al reinstalar.
+- **WAL de SQLite**: hacer `wal_checkpoint(TRUNCATE)` al pasar a segundo plano para que el backup
+  no capture la base de datos a medias.
+- **Exportar/importar manual** (JSON o CSV) desde Ajustes, porque el backup del sistema es opaco
+  y el usuario no puede comprobar que funciona.
+
+## 7. Pantallas
+
+Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXSpJzsvJP>
+
+1. **Hoy**: una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
+   progreso del día y una tarjeta que anticipa el aviso de las 22:00.
+2. **Estadísticas**: racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
+   porcentaje por hábito.
+3. **Nuevo hábito** (wizard de 2 pasos):
+   - Paso 1: nombre con sugerencias, icono y color.
+   - Paso 2: frecuencia y resumen.
+4. **Ajustes**: los dos avisos, tema, primer día de la semana, copia de seguridad,
+   exportar/importar y hábitos archivados.
+
+Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
+
+## 8. Fases
+
+| Fase | Contenido | Hecho cuando |
+|---|---|---|
+| 0 | Proyecto Expo, development build, lint, Jest, tema base | La app arranca en iOS y Android |
+| 1 | Esquema y migraciones, pantalla Hoy, wizard | Se crea un hábito y se marcan días, y persiste al reiniciar |
+| 2 | Estadísticas | Rachas y porcentajes cuadran con los tests del dominio |
+| 3 | Avisos | Los dos avisos llegan en dispositivo real y se cancelan al marcar |
+| 4 | Ajustes, exportar/importar, backup | Los datos sobreviven a reinstalar y restaurar en ambas plataformas |
+| 5 | Pulido: animaciones, hápticos, accesibilidad, iconos y splash | Lista para TestFlight y prueba interna de Google Play |
+
+## 9. Widget (pospuesto)
+
+- **iOS**: WidgetKit con SwiftUI mediante un config plugin; datos compartidos por App Group.
+- **Android**: `react-native-android-widget` o Jetpack Glance.
+- Primera versión de solo lectura que abre la app. Marcar desde el widget obliga a escribir en
+  SQLite desde código nativo.
+- Implicación para ahora: conviene que la ubicación de la base de datos sea configurable, porque
+  en iOS tendrá que moverse al contenedor del App Group.
+
+## 10. Decisiones abiertas
+
+Los mockups asumen una respuesta para cada una; hay que confirmarlas antes de la fase 1.
+
+| Decisión | Supuesto actual |
+|---|---|
+| Tipo de hábito: ¿solo sí/no o también cuantitativo (30 min, 20 páginas)? | Solo sí/no (`value` queda en el esquema por si se amplía) |
+| Frecuencia: ¿solo diaria o también días concretos y N veces por semana? | Las tres |
+| Definición de racha en hábitos no diarios | Sin decidir |
+| Aviso de las 9:00: ¿desde el primer día sin marcar? | Sí, desde 1 día |
+| "Sin marcar": ¿ningún hábito marcado o alguno pendiente? | Ningún hábito marcado ese día |
+| Tema | Oscuro en los mockups; opción Sistema / Claro / Oscuro en Ajustes |
+
+## 11. Requisitos externos
+
+- Cuenta de Apple Developer (99 $/año) para probar en dispositivo y publicar.
+- Cuenta de Google Play Console (pago único de 25 $).
+- Un Mac no es imprescindible con EAS Build, pero sí en la práctica para depurar el widget.
