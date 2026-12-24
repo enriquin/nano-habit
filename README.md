@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/logo.png" alt="Logo de Nano Habit: una escalera de celdas verdes" width="128">
+<img src="docs/images/logo.png" alt="Logo de Nano Habits: una escalera de celdas verdes" width="128">
 
-# Nano Habit
+# Nano Habits
 
 **Marca. Encadena. Mejora.**
 
@@ -71,6 +71,30 @@ npx eas-cli login
 npx eas-cli build --profile development --platform android   # o ios
 npx expo start --dev-client
 ```
+
+### Distribución en Android
+
+| Perfil | Genera | Para |
+|---|---|---|
+| `development` | APK con herramientas de desarrollo | Programar con recarga en el móvil |
+| `preview` | APK autónomo con enlace y QR | Probar y repartir sin pasar por la tienda |
+| `production` | AAB firmado; el número de versión sube solo | Google Play |
+
+```bash
+npx eas-cli build --profile preview --platform android
+npx eas-cli build --profile production --platform android
+npx eas-cli submit --profile production --platform android --latest
+```
+
+El envío deja un borrador en la prueba interna de Google Play, que se publica a mano desde Play
+Console. Antes del primero hay que:
+
+1. Crear la app en Play Console con el identificador `com.intnovaction.nanohabit`.
+2. Subir a mano el primer AAB: Google no admite que el primero llegue por su API.
+3. Crear una cuenta de servicio con acceso a la app y guardar su clave JSON en Expo con
+   `npx eas-cli credentials --platform android`. La clave no debe entrar en el repositorio.
+
+La versión visible (`1.0.0`) se cambia en `app.json`. La clave de firma la guarda Expo.
 
 <details>
 <summary><b>Estructura del proyecto</b></summary>

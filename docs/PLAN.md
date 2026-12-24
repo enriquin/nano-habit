@@ -1,4 +1,4 @@
-# Plan técnico de Nano Habit
+# Plan técnico de Nano Habits
 
 ## 1. Objetivo
 

@@ -95,7 +95,7 @@ it('un archivo que no vale no toca nada y dice por qué', async () => {
   const repository = await setup();
   jest.mocked(files.pickTextFile).mockResolvedValue('{"app":"otra"}');
   await press('Importar datos');
-  expect(await screen.findByText(/no es una copia de Nano Habit/)).toBeOnTheScreen();
+  expect(await screen.findByText(/no es una copia de Nano Habits/)).toBeOnTheScreen();
   expect(repository.activeHabits()).toHaveLength(1);
 });
 

@@ -37,7 +37,7 @@ export function parseBackup(text: string): BackupData {
     throw new BackupError('El archivo no es un JSON válido.');
   }
   if (!isRecord(raw) || raw.app !== APP || typeof raw.version !== 'number') {
-    throw new BackupError('El archivo no es una copia de Nano Habit.');
+    throw new BackupError('El archivo no es una copia de Nano Habits.');
   }
   if (raw.version > BACKUP_VERSION) {
     throw new BackupError('La copia es de una versión más reciente de la app. Actualízala e inténtalo de nuevo.');

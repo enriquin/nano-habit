@@ -50,3 +50,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Clave de la cuenta de servicio de Google Play
+*service-account*.json
