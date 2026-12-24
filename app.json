@@ -8,13 +8,13 @@
     "scheme": "nanohabit",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.enriquin.nanohabit",
+      "bundleIdentifier": "com.intnovaction.nanohabit",
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.enriquin.nanohabit",
+      "package": "com.intnovaction.nanohabit",
       "adaptiveIcon": {
         "backgroundColor": "#101214",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

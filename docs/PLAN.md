@@ -170,7 +170,7 @@ dispositivos reales lo que un test no puede demostrar:
 - Los dos avisos llegan a su hora y el de la noche se cancela al marcar (fase 3). Probar también
   tras reiniciar el móvil.
 - Los datos vuelven al desinstalar y reinstalar (fase 4). En Android se puede forzar la copia con
-  `adb shell bmgr backupnow com.enriquin.nanohabit`.
+  `adb shell bmgr backupnow com.intnovaction.nanohabit`.
 - Lectura con VoiceOver y TalkBack, y texto del sistema al tamaño máximo (fase 5).
 
 ## 9. Widget (pospuesto)
