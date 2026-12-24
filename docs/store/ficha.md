@@ -43,7 +43,7 @@ AVISOS CON CRITERIO
 Tú eliges la hora, y puedes desactivar cualquiera de los dos.
 
 TUS DATOS SON TUYOS
-Sin registro, sin anuncios y sin seguimiento. Tus hábitos se guardan en tu móvil. Puedes exportarlos en JSON o CSV y recuperarlos desde una copia JSON.
+Sin registro, sin anuncios y sin seguimiento. Funciona sin conexión y tus hábitos se guardan en tu móvil. Puedes exportarlos en JSON o CSV y recuperarlos desde una copia JSON. Los informes de fallos solo se envían si tú lo aceptas.
 
 Con tema claro, oscuro o el que use tu móvil.
 ```
@@ -77,7 +77,7 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 | Anuncios | No | No los incluye |
 | Clasificación | «No» a violencia, sexo, lenguaje, drogas, apuestas, compras e interacción entre usuarios | No hay contenido de ese tipo |
 | Audiencia | A partir de 13 años | No se dirige a niños; por debajo de 13 se aplican las normas para familias |
-| Seguridad de los datos | No recopila ni comparte datos | El código no hace peticiones de red ni lleva analítica |
+| Seguridad de los datos | Recopila, de forma **opcional**, registros de fallos, diagnósticos, identificador de dispositivo y ubicación aproximada. No comparte datos. Cifrado en tránsito: sí | Informes de fallos con Expo Observe, solo con permiso. El identificador es de la instalación y la ubicación es el país que se deduce de la IP. Ver la [guía de Expo](https://docs.expo.dev/eas/observe/reference/store-privacy-declarations/) |
 | App gubernamental | No | |
 | Funciones financieras | Ninguna | |
 | Salud | Sin funciones de salud | Solo registra si un hábito está hecho; no mide ni aconseja nada |
@@ -86,6 +86,7 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 ## Antes de enviarla
 
 - [ ] Probar la app en un móvil real.
+- [ ] Rehacer la captura de Ajustes (`5-ajustes.png`), que no tiene el apartado Privacidad.
 - [ ] Rellenar correo, dirección y comerciante.
 - [ ] Publicar la política de privacidad en una URL pública.
 - [ ] Confirmar la razón social: Apple muestra «INTNOVACTION GLOBAL SYSTEMS SL» y Google, «SRL».

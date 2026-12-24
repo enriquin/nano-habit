@@ -69,9 +69,9 @@ export function planReminders({ settings, habits, marks, now }: Input): Reminder
 
 /** Texto de la tarjeta de Hoy que anticipa el aviso de la noche. `null` si no hay nada que decir. */
 export function describeTonight(
-  input: Input & { allowed: boolean },
+  input: Input & { allowed: boolean; exact: boolean },
 ): { title: string; detail: string } | null {
-  const { settings, habits, marks, now, allowed } = input;
+  const { settings, habits, marks, now, allowed, exact } = input;
   const today = toDay(now);
   const pending = habits.filter((h) => h.archivedAt === null && isPending(h, marks, today, settings.firstWeekday));
   const markedToday = habits.some(({ id }) => daysOf(marks, id).has(today));
@@ -84,5 +84,5 @@ export function describeTonight(
   if (!settings.nightEnabled) return { title, detail: 'El aviso de la noche está desactivado' };
   if (!allowed) return { title, detail: 'Permite las notificaciones en Ajustes para recibir el aviso' };
   if (atTime(today, settings.nightTime) <= now) return { title, detail: 'Todavía puedes marcarlo antes de medianoche' };
-  return { title, detail: `Si no marcas nada, te aviso a las ${settings.nightTime}` };
+  return { title, detail: `Si no marcas nada, te aviso ${exact ? 'a' : 'hacia'} las ${settings.nightTime}` };
 }

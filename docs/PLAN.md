@@ -114,9 +114,20 @@ Restricciones:
 
 - **iOS** admite 64 notificaciones pendientes; la ventana de 14 días × 2 avisos usa 28.
 - **Android 13+** exige pedir el permiso `POST_NOTIFICATIONS`.
-- **Android** no garantiza el minuto exacto sin el permiso de alarmas exactas, que Google reserva a
-  relojes y calendarios. No se pide: el aviso puede retrasarse algo con el móvil en reposo.
+- **Android 13+** da el permiso por denegado aunque nunca se haya pedido. Por eso la app recuerda si ya
+  lo ha pedido (`deviceState`), fuera de los datos del usuario.
+- **Android** puede retrasar un aviso hasta una hora sin el permiso de alarmas exactas. Se declara
+  `SCHEDULE_EXACT_ALARM`, que concede el usuario desde Ajustes, y no `USE_EXACT_ALARM`, que Google
+  reserva a relojes y calendarios. Sin él, la app dice «hacia las 22:00».
 - Algunos fabricantes de Android (Xiaomi, Huawei) retrasan o eliminan alarmas.
+
+### Informes de fallos
+
+Con `expo-observe`, desactivado hasta que el usuario acepta (`consent: not-granted`). Solo errores:
+ninguna métrica de uso ni de rendimiento. Sin configuración guardada Observe lo envía todo, así que
+`configure` va siempre justo después de conceder el permiso. Los valores de las consultas SQL se
+quitan antes de informar, porque pueden llevar nombres de hábitos. La respuesta es de cada
+instalación: no se exporta ni entra en la copia de Android.
 
 ## 6. Copia de seguridad
 

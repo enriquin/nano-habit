@@ -99,13 +99,14 @@ it('nunca supera los 28 avisos', () => {
 });
 
 describe('tarjeta de Hoy', () => {
-  const tonight = (options: { marks?: Marks; now?: Date; settings?: Partial<Settings>; allowed?: boolean; habits?: Habit[] } = {}) =>
+  const tonight = (options: { marks?: Marks; now?: Date; settings?: Partial<Settings>; allowed?: boolean; exact?: boolean; habits?: Habit[] } = {}) =>
     describeTonight({
       habits: options.habits ?? [habit({ id: 1, name: 'Leer' }), habit({ id: 2, name: 'Correr' })],
       marks: options.marks ?? none,
       now: options.now ?? at(12),
       settings: { ...defaultSettings, ...options.settings },
       allowed: options.allowed ?? true,
+      exact: options.exact ?? true,
     });
 
   it('dice lo que falta y si habrá aviso', () => {
@@ -118,6 +119,7 @@ describe('tarjeta de Hoy', () => {
   });
 
   it('no promete un aviso que no va a llegar', () => {
+    expect(tonight({ exact: false })?.detail).toMatch(/hacia las 22:00/);
     expect(tonight({ settings: { nightEnabled: false } })?.detail).toMatch(/desactivado/);
     expect(tonight({ allowed: false })?.detail).toMatch(/Permite las notificaciones/);
     expect(tonight({ now: at(22, 1) })?.detail).toMatch(/antes de medianoche/);

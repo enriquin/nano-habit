@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { deviceState } from './deviceState';
 import type { ReminderPermission, ReminderPort } from './reminderPort';
 
 const CHANNEL_ID = 'recordatorios';
@@ -16,7 +17,10 @@ Notifications.setNotificationHandler({
 
 function toPermission({ granted, canAskAgain, status, ios }: Notifications.NotificationPermissionsStatus): ReminderPermission {
   if (granted || ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) return 'granted';
-  return status === 'undetermined' && canAskAgain ? 'undetermined' : 'denied';
+  if (!canAskAgain) return 'denied';
+  // Desde Android 13 consta como denegado aunque nunca se haya pedido: solo la app sabe si lo pidió.
+  if (Platform.OS === 'android') return deviceState.get().remindersAsked ? 'denied' : 'undetermined';
+  return status === 'undetermined' ? 'undetermined' : 'denied';
 }
 
 /** Android 8+ exige un canal, y Android 13+ no muestra el diálogo de permiso hasta que existe uno. */
@@ -35,9 +39,20 @@ export const reminderPort: ReminderPort = {
 
   async requestPermission() {
     await ensureChannel();
-    return toPermission(
-      await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } }),
-    );
+    const answer = await Notifications.requestPermissionsAsync({
+      ios: { allowAlert: true, allowSound: true, allowBadge: false },
+    });
+    deviceState.set({ remindersAsked: true });
+    return toPermission(answer);
+  },
+
+  async exact() {
+    if (Platform.OS !== 'android') return true;
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  },
+
+  async requestExact() {
+    await Notifications.requestExactAlarmPermissionsAsync();
   },
 
   async replaceAll(reminders) {

@@ -7,7 +7,8 @@ import { countIn, daysOf, describeSchedule, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
 import { tapFeedback } from '@/platform/haptics';
-import { useReminderPermission } from '@/platform/useReminders';
+import { answerCrashReports, useCrashReports } from '@/platform/useCrashReports';
+import { useExactReminders, useReminderPermission } from '@/platform/useReminders';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { HabitCard } from '@/ui/HabitCard';
@@ -25,6 +26,8 @@ export default function TodayScreen() {
   const today = useToday();
   const { colors } = useTheme();
   const permission = useReminderPermission();
+  const exact = useExactReminders();
+  const crashReports = useCrashReports();
   const { habits, all, marks, streaks, settings } = useQuery((r) => ({
     habits: r.activeHabits(),
     all: r.allHabits(),
@@ -38,7 +41,12 @@ export default function TodayScreen() {
   const { done, total } = progressOn(habits, marks, today, firstWeekday);
   const overall = overallStreak(all, marks, today, firstWeekday);
   // `undefined` es que aún se está leyendo: solo se avisa si está denegado de verdad.
-  const tonight = describeTonight({ settings, habits, marks, now: new Date(), allowed: permission !== 'denied' });
+  const tonight = describeTonight({
+    settings, habits, marks,
+    now: new Date(),
+    allowed: permission !== 'denied',
+    exact: exact !== false,
+  });
 
   return (
     <Screen>
@@ -111,6 +119,20 @@ export default function TodayScreen() {
               </View>
             </View>
           )}
+          {crashReports === undefined && (
+            <Card>
+              <Text variant="strong">¿Nos avisas si algo falla?</Text>
+              <Text variant="small" color="textMuted">
+                Si aceptas, la app nos enviará un informe técnico cuando haya un error: qué ha fallado, el modelo y el
+                sistema de tu móvil, y un identificador aleatorio de esta instalación. No incluye tus hábitos ni cómo usas
+                la app. Puedes cambiarlo en Ajustes.
+              </Text>
+              <View style={styles.answers}>
+                <Button kind="secondary" title="No, gracias" onPress={() => answerCrashReports(false)} />
+                <Button kind="secondary" title="Sí, enviar" onPress={() => answerCrashReports(true)} />
+              </View>
+            </Card>
+          )}
         </>
       )}
     </Screen>
@@ -123,6 +145,7 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   tonight: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
   tonightTitle: { fontSize: 14 },
+  answers: { gap: 8 },
   weekdays: { flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
   weekday: { flex: 1, textAlign: 'center' },
 });

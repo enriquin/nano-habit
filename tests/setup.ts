@@ -26,4 +26,10 @@ jest.mock('@shopify/react-native-skia', () => {
 // Sistema de notificaciones falso, compartido con los tests a través de helpers/reminders.
 jest.mock('@/platform/notifications', () => ({ reminderPort: require('./helpers/reminders').fakePort }));
 
+// Los informes de fallos y el estado del dispositivo dependen de módulos nativos.
+jest.mock('@/platform/crashReporter', () => ({
+  crashReporter: { setConsent: jest.fn(async () => {}), report: jest.fn() },
+}));
+jest.mock('@/platform/deviceState', () => jest.requireActual('@/platform/deviceState.web'));
+
 export {};

@@ -8,9 +8,11 @@ import { BackupError, parseBackup, toCsv, toJson } from '@/domain/backup';
 import { toDay } from '@/domain/day';
 import type { Settings, ThemePreference } from '@/domain/settings';
 import { pickTextFile, shareFile } from '@/platform/files';
-import { useReminderPermission } from '@/platform/useReminders';
+import { reminderPort } from '@/platform/notifications';
+import { answerCrashReports, useCrashReports } from '@/platform/useCrashReports';
+import { useExactReminders, useReminderPermission } from '@/platform/useReminders';
 import { Screen } from '@/ui/Screen';
-import { ReminderRow, Row, Section } from '@/ui/SettingsList';
+import { Row, Section, SwitchRow } from '@/ui/SettingsList';
 import { Sheet, type SheetContent } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 
@@ -39,6 +41,8 @@ export default function SettingsScreen() {
   const router = useRouter();
   const repository = useRepository();
   const permission = useReminderPermission();
+  const exact = useExactReminders();
+  const crashReports = useCrashReports();
   const { settings, archived } = useQuery((r) => ({ settings: r.settings(), archived: r.archivedHabits().length }));
   const [sheet, setSheet] = useState<SheetContent | null>(null);
 
@@ -54,6 +58,15 @@ export default function SettingsScreen() {
   }
 
   const inform = (title: string, message: string) => setSheet({ title, message, dismissLabel: 'Entendido' });
+
+  async function openExactReminders() {
+    try {
+      await reminderPort.requestExact();
+    } catch (error) {
+      console.warn(error);
+      inform('No se ha podido abrir el ajuste', 'Busca «Alarmas y recordatorios» en los ajustes de Android y permite Nano Habits.');
+    }
+  }
 
   async function exportData(format: 'json' | 'csv') {
     try {
@@ -110,7 +123,10 @@ export default function SettingsScreen() {
         {permission === 'denied' && (
           <Row label="Las notificaciones están bloqueadas" value="Permitir" onPress={() => Linking.openSettings()} />
         )}
-        <ReminderRow
+        {permission === 'granted' && exact === false && (
+          <Row label="Los avisos pueden retrasarse hasta una hora" value="Corregir" onPress={openExactReminders} />
+        )}
+        <SwitchRow
           label="Recordatorio de la noche"
           time={settings.nightTime}
           detail="Solo si hoy no has marcado nada"
@@ -118,7 +134,7 @@ export default function SettingsScreen() {
           onChange={(nightEnabled) => repository.updateSettings({ nightEnabled })}
           onPressTime={() => choose('nightTime', 'Hora del recordatorio de la noche', halfHours(18, 23))}
         />
-        <ReminderRow
+        <SwitchRow
           label="Aviso de la mañana"
           time={settings.morningTime}
           detail="Te dice cuántos días llevas sin marcar"
@@ -170,8 +186,17 @@ export default function SettingsScreen() {
         <Row label="Hábitos archivados" value={String(archived)} onPress={() => router.push('/archived')} />
       </Section>
 
+      <Section title="Privacidad">
+        <SwitchRow
+          label="Enviar informes de fallos"
+          detail="Sin tus hábitos ni datos de uso"
+          value={crashReports === true}
+          onChange={answerCrashReports}
+        />
+      </Section>
+
       <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-        Tus datos se guardan solo en este dispositivo · v{Constants.expoConfig?.version}
+        Tus hábitos se guardan solo en este dispositivo · v{Constants.expoConfig?.version}
       </Text>
 
       <Sheet content={sheet} onClose={() => setSheet(null)} />

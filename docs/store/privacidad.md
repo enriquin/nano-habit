@@ -7,13 +7,35 @@ explica qué ocurre con tus datos cuando la usas.
 
 ## En resumen
 
-Intnovaction no recibe, recopila ni comparte tus datos. No hay registro, anuncios ni herramientas de
-seguimiento.
+Tus hábitos no salen de tu dispositivo salvo que tú los exportes o uses la copia de seguridad del
+sistema. No hay registro, anuncios ni análisis de uso, y la aplicación funciona sin conexión.
+
+Lo único que Intnovaction puede recibir son informes de fallos, y solo si tú lo aceptas.
 
 ## Qué datos guarda la aplicación
 
 Tus hábitos, los días que marcas y tus ajustes. Se guardan en tu dispositivo, e Intnovaction no tiene
 acceso a ellos.
+
+## Informes de fallos (opcionales)
+
+La aplicación te pregunta si quieres enviarlos. Mientras no aceptes, no se recoge ni se envía ninguno.
+Si aceptas, cuando se produzca un error se envía:
+
+- qué ha fallado: el tipo de error, su mensaje técnico y el punto del código;
+- el modelo de tu dispositivo, su sistema operativo e idioma, y la versión de la aplicación;
+- un identificador aleatorio de la instalación, que no procede de tu cuenta ni del aparato.
+
+Como en cualquier conexión, el servidor recibe también tu dirección IP y deduce de ella el país.
+
+No se envían tus hábitos, tus marcas ni datos sobre cómo usas la aplicación. Si el error se produce al
+leer o guardar datos, sus valores se quitan del mensaje antes de enviarlo.
+
+Los usamos solo para corregir errores. Los recibe Expo (650 Industries, Inc.), que presta el servicio
+por cuenta de Intnovaction y los conserva unos 90 días.
+
+Puedes cambiar de opinión cuando quieras en **Ajustes → Privacidad**. Al desactivarlo, se borran los
+informes pendientes de enviar.
 
 ## Copias de seguridad
 
@@ -26,10 +48,11 @@ acceso a ellos.
 ## Permisos
 
 - **Notificaciones:** para los recordatorios, que se programan en el propio dispositivo. Son opcionales.
+- **Alarmas y recordatorios** (Android): para que los recordatorios lleguen a su hora. Es opcional; sin
+  él pueden retrasarse.
 - **Arranque del dispositivo** (Android): para volver a programar los recordatorios al reiniciar.
 - **Vibración** (Android): para la respuesta al tocar.
-- **Acceso a internet** (Android): viene incluido en la tecnología con la que está hecha la aplicación,
-  que no lo usa para enviar tus datos.
+- **Acceso a internet** (Android): solo para enviar los informes de fallos, si los aceptas.
 
 ## Cómo borrar tus datos
 
@@ -39,7 +62,7 @@ borrarlos tú.
 
 ## Menores
 
-La aplicación no se dirige a menores de 13 años y no recopila datos de ninguna persona.
+La aplicación no se dirige a menores de 13 años y no recopila datos con los que podamos saber quién eres.
 
 ## Cambios
 

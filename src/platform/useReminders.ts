@@ -25,20 +25,25 @@ export function useReminderSync() {
   }, [repository]);
 }
 
-/** Permiso actual. Se relee al volver a la app, también tras el diálogo del sistema. */
-export function useReminderPermission(): ReminderPermission | undefined {
-  const [permission, setPermission] = useState<ReminderPermission>();
+/** Lee algo del sistema, y lo relee al volver a la app: también tras un diálogo o los ajustes. */
+function useSystemValue<T>(read: () => Promise<T>): T | undefined {
+  const [value, setValue] = useState<T>();
 
   useEffect(() => {
-    const read = () => {
-      reminderPort.permission().then(setPermission, () => setPermission(undefined));
+    const refresh = () => {
+      read().then(setValue, () => setValue(undefined));
     };
-    read();
+    refresh();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') read();
+      if (state === 'active') refresh();
     });
     return () => subscription.remove();
-  }, []);
+  }, [read]);
 
-  return permission;
+  return value;
 }
+
+export const useReminderPermission = (): ReminderPermission | undefined => useSystemValue(reminderPort.permission);
+
+/** ¿Llegan los avisos a su hora? */
+export const useExactReminders = (): boolean | undefined => useSystemValue(reminderPort.exact);

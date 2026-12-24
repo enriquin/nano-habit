@@ -42,32 +42,35 @@ export function Row({ label, value, onPress }: { label: string; value?: string; 
   );
 }
 
-type SwitchRowProps = {
-  label: string;
-  time: string;
-  detail: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-  onPressTime: () => void;
-};
+type SwitchRowProps = { label: string; detail: string; value: boolean; onChange: (value: boolean) => void };
 
-export function ReminderRow({ label, time, detail, value, onChange, onPressTime }: SwitchRowProps) {
+/** Interruptor con su explicación. Con `time`, el texto es un botón que cambia la hora. */
+export function SwitchRow({
+  label, detail, value, onChange, time, onPressTime,
+}: SwitchRowProps & { time?: string; onPressTime?: () => void }) {
   const { colors } = useTheme();
+  const texts = (
+    <>
+      <Text>{time ? `${label} · ${time}` : label}</Text>
+      <Text variant="caption" color="textMuted">
+        {detail}
+      </Text>
+    </>
+  );
   return (
     <View style={styles.row}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label} a las ${time}. ${detail}`}
-        accessibilityHint="Cambia la hora"
-        onPress={onPressTime}
-        style={({ pressed }) => [styles.fill, styles.reminder, pressed && styles.pressed]}>
-        <Text>
-          {label} · {time}
-        </Text>
-        <Text variant="caption" color="textMuted">
-          {detail}
-        </Text>
-      </Pressable>
+      {time ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label} a las ${time}. ${detail}`}
+          accessibilityHint="Cambia la hora"
+          onPress={onPressTime}
+          style={({ pressed }) => [styles.fill, styles.texts, pressed && styles.pressed]}>
+          {texts}
+        </Pressable>
+      ) : (
+        <View style={[styles.fill, styles.texts]}>{texts}</View>
+      )}
       <Switch
         accessibilityLabel={label}
         value={value}
@@ -89,6 +92,6 @@ const styles = StyleSheet.create({
   group: { borderRadius: 16, overflow: 'hidden' },
   row: { minHeight: 52, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   value: { fontSize: 14 },
-  reminder: { minHeight: 60, justifyContent: 'center', gap: 2 },
+  texts: { minHeight: 60, justifyContent: 'center', gap: 2 },
   pressed: { opacity: 0.6 },
 });

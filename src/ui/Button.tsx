@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
-type Props = { title: string; onPress: () => void; disabled?: boolean; kind?: 'primary' | 'plain' };
+type Props = { title: string; onPress: () => void; disabled?: boolean; kind?: 'primary' | 'secondary' | 'plain' };
 
 export function Button({ title, onPress, disabled = false, kind = 'primary' }: Props) {
   const { colors } = useTheme();
@@ -17,9 +17,10 @@ export function Button({ title, onPress, disabled = false, kind = 'primary' }: P
       style={({ pressed }) => [
         styles.button,
         primary && { backgroundColor: disabled ? colors.surfaceRaised : colors.accent },
+        kind === 'secondary' && { backgroundColor: colors.surfaceRaised },
         pressed && styles.pressed,
       ]}>
-      <Text variant="strong" color={disabled ? 'textDisabled' : primary ? 'onAccent' : 'danger'} style={styles.label}>
+      <Text variant="strong" color={disabled ? 'textDisabled' : primary ? 'onAccent' : kind === 'secondary' ? 'text' : 'danger'} style={styles.label}>
         {title}
       </Text>
     </Pressable>

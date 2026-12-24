@@ -21,6 +21,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "allowBackup": true,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -60,7 +61,8 @@
           "enableRemoteNotifications": false
         }
       ],
-      "./plugins/with-backup-rules"
+      "./plugins/with-backup-rules",
+      ["expo-observe", { "consent": "not-granted" }]
     ],
     "experiments": {
       "typedRoutes": true,

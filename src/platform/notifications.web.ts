@@ -4,5 +4,7 @@ import type { ReminderPort } from './reminderPort';
 export const reminderPort: ReminderPort = {
   permission: async () => 'granted',
   requestPermission: async () => 'granted',
+  exact: async () => true,
+  requestExact: async () => {},
   replaceAll: async () => {},
 };

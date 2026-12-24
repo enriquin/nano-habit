@@ -9,12 +9,20 @@ export class FakePort implements ReminderPort {
   requests = 0;
   replacements = 0;
 
+  punctual = true;
+
   permission = async () => this.status;
 
   requestPermission = async () => {
     this.requests += 1;
     this.status = this.answer;
     return this.status;
+  };
+
+  exact = async () => this.punctual;
+
+  requestExact = async () => {
+    this.punctual = true;
   };
 
   replaceAll = async (reminders: Reminder[]) => {

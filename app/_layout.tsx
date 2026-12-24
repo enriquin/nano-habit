@@ -1,7 +1,7 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { ErrorBoundary as RouterErrorBoundary, Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -10,11 +10,14 @@ import { AppState } from 'react-native';
 import { openRepository } from '@/data/client';
 import { RepositoryContext, useQuery, useRepository } from '@/data/hooks';
 import type { Repository } from '@/data/repository';
+import { crashReporter } from '@/platform/crashReporter';
+import { startCrashReports } from '@/platform/useCrashReports';
 import { useReminderSync } from '@/platform/useReminders';
 import { useTheme } from '@/ui/theme';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
+startCrashReports();
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, SpaceGrotesk_700Bold });
@@ -43,7 +46,12 @@ export default function RootLayout() {
   );
 }
 
-export { ErrorBoundary } from 'expo-router';
+/** La pantalla de error recoge el fallo, así que hay que informar de él aquí. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  const { error } = props;
+  useEffect(() => crashReporter.report(error), [error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 /** Deja la base de datos lista para la copia del sistema cada vez que la app pasa a segundo plano. */
 function useCheckpoint() {
