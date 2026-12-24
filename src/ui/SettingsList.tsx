@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -73,8 +73,10 @@ export function ReminderRow({ label, time, detail, value, onChange, onPressTime 
         value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.accent, false: colors.border }}
-        thumbColor={value ? colors.onAccent : colors.text}
+        thumbColor={colors.text}
         ios_backgroundColor={colors.border}
+        // En web, `thumbColor` no se aplica al interruptor encendido.
+        {...Platform.select({ web: { activeThumbColor: colors.text } })}
       />
     </View>
   );

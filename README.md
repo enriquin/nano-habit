@@ -1,23 +1,60 @@
+<div align="center">
+
+<img src="docs/images/logo.png" alt="Logo de Nano Habit: una escalera de celdas verdes" width="128">
+
 # Nano Habit
 
-App móvil multiplataforma (iOS y Android) para crear hábitos: defines tus objetivos
-(lectura, ejercicio, networking, mejora continua…) y cada día marcas los que has cumplido,
-como si tacharas celdas en una hoja de cálculo.
+**Marca. Encadena. Mejora.**
 
-> **Estado:** versión 1.0 implementada. Falta probarla en dispositivos reales y publicarla;
-> ver [Pendiente](docs/PLAN.md#8-fases).
+Crea tus hábitos y tacha cada día los que cumples, con un solo toque.<br>
+Para iOS y Android, sin cuentas y sin servidor.
 
-## Qué hace
+![Expo SDK 58](https://img.shields.io/badge/Expo-SDK_58-101214?style=flat-square&logo=expo&logoColor=C6F24E)
+![React Native 0.88](https://img.shields.io/badge/React_Native-0.88-101214?style=flat-square&logo=react&logoColor=C6F24E)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-101214?style=flat-square&logo=typescript&logoColor=C6F24E)
+[![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-C6F24E?style=flat-square)](LICENSE)
 
-- **Rejilla diaria**: hábitos × días, con un toque para marcar.
-- **Estadísticas**: rachas, porcentaje de cumplimiento, mapa de calor y desglose por hábito.
-- **Avisos locales**: a las 22:00 si hoy no has marcado nada y a las 9:00 con los días que llevas sin marcar.
-- **Wizard** para crear un hábito (nombre, icono, color y frecuencia).
-- **Ajustes**: avisos, apariencia, exportar e importar datos.
-- **Todo en local**: sin cuenta ni servidor. Los datos entran en la copia de seguridad de iOS y Android.
-- **Widget de pantalla de inicio**: pospuesto a una versión posterior.
+<br>
 
-## Desarrollo
+<img src="docs/images/hoy.webp" alt="Pantalla Hoy: cuatro hábitos con la semana en celdas de colores" width="31%">
+<img src="docs/images/estadisticas.webp" alt="Estadísticas: rachas, cumplimiento, mapa de calor y porcentaje por hábito" width="31%">
+<img src="docs/images/nuevo.webp" alt="Nuevo hábito: nombre, icono y color" width="31%">
+
+</div>
+
+> [!NOTE]
+> La versión 1.0 está implementada. Falta probarla en dispositivos reales y publicarla:
+> [qué queda pendiente](docs/PLAN.md#8-fases).
+
+## ✨ Qué hace
+
+| | |
+|---|---|
+| ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. |
+| 🔥 **Rachas justas** | Los días que no tocan no rompen la racha, y hoy tampoco hasta que termina. |
+| 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, tu mejor día y el detalle de cada hábito. |
+| 🔔 **Avisos con criterio** | Por la noche, solo si no has marcado nada. Por la mañana, cuántos días llevas sin marcar. |
+| 🗓️ **A tu ritmo** | Todos los días, días concretos o varias veces por semana. |
+| 🔒 **Tus datos son tuyos** | Se guardan en el móvil. Exporta a JSON o CSV e importa tu copia cuando quieras. |
+
+## 📱 Pantallas
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/images/frecuencia.webp" alt="Elegir la frecuencia del hábito: lunes, miércoles y viernes"></td>
+    <td align="center" width="33%"><img src="docs/images/ajustes.webp" alt="Ajustes: avisos, apariencia y datos"></td>
+    <td align="center" width="33%"><img src="docs/images/hoy-claro.webp" alt="Pantalla Hoy con el tema claro"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Tú decides cuándo</b><br>Un hábito nuevo en dos pasos</td>
+    <td align="center"><b>Ajustes sin rodeos</b><br>Avisos, tema y tus datos</td>
+    <td align="center"><b>Claro u oscuro</b><br>O el que tenga tu móvil</td>
+  </tr>
+</table>
+
+<sub>Capturas de la vista web de desarrollo, con datos de ejemplo.</sub>
+
+## 🚀 Empezar
 
 Necesitas Node 22.13 o posterior.
 
@@ -35,6 +72,9 @@ npx eas-cli build --profile development --platform android   # o ios
 npx expo start --dev-client
 ```
 
+<details>
+<summary><b>Estructura del proyecto</b></summary>
+
 | Carpeta | Contenido |
 |---|---|
 | `app/` | Pantallas y navegación (Expo Router) |
@@ -45,9 +85,11 @@ npx expo start --dev-client
 | `plugins/` | Reglas de copia de seguridad de Android |
 | `tests/` | Unitarios e integración (con SQLite de verdad) |
 
+</details>
+
 Si cambias `src/data/schema.ts`, genera la migración con `npm run db:generate`.
 
-## Stack
+## 🧱 Stack
 
 | Capa | Elección |
 |---|---|
@@ -59,10 +101,12 @@ Si cambias `src/data/schema.ts`, genera la migración con `npm run db:generate`.
 | Tests | Jest, Testing Library y SQLite real con `better-sqlite3` |
 | Builds | EAS Build |
 
-## Documentación
+## 🗺️ Más adelante
 
-- [`docs/PLAN.md`](docs/PLAN.md): arquitectura, modelo de datos, avisos, backup, pantallas, fases y decisiones tomadas.
+- Widget de pantalla de inicio para ver el día sin abrir la app.
+
+La arquitectura, el modelo de datos y las decisiones tomadas están en [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Licencia
 
-Ver [`LICENSE`](LICENSE).
+[MIT](LICENSE)
