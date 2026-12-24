@@ -1,0 +1,91 @@
+# Ficha de Google Play
+
+Borrador para Play Console. Lo que está entre corchetes lo tiene que decidir Intnovaction.
+
+## Textos (Español, España)
+
+**Nombre** (máx. 30)
+
+```text
+Nano Habits
+```
+
+**Descripción breve** (máx. 80)
+
+```text
+Marca tus hábitos con un toque y sigue tus rachas. Sin cuentas ni anuncios.
+```
+
+**Descripción completa** (máx. 4000)
+
+```text
+Nano Habits es una app sencilla para crear hábitos y cumplirlos. Eliges lo que quieres hacer, lo marcas cada día con un toque y ves cómo crece tu racha.
+
+UN TOQUE Y HECHO
+Tienes toda la semana en la pantalla principal, con un color y un icono para cada hábito. ¿Se te olvidó marcar un día de esta semana? Tócalo y listo.
+
+CADA HÁBITO, A SU RITMO
+• Diario: todos los días.
+• Días concretos: por ejemplo, lunes, miércoles y viernes.
+• Semanal: un mínimo de veces por semana.
+• Mensual: un mínimo de veces al mes.
+La racha cuenta días, semanas o meses, según el hábito. Los días que no tocan no la rompen.
+
+MIRA CUÁNTO AVANZAS
+• Racha actual, mejor racha y porcentaje de cumplimiento.
+• Mapa de actividad de las últimas 16 semanas.
+• Detalle de cada hábito.
+• Una tabla con tu histórico: un cuadro por día y un color por hábito.
+
+AVISOS CON CRITERIO
+• Por la noche, solo si ese día no has marcado nada.
+• Por la mañana, cuántos días llevas sin marcar.
+Tú eliges la hora, y puedes desactivar cualquiera de los dos.
+
+TUS DATOS SON TUYOS
+Sin registro, sin anuncios y sin seguimiento. Tus hábitos se guardan en tu móvil. Puedes exportarlos en JSON o CSV y recuperarlos desde una copia JSON.
+
+Con tema claro, oscuro o el que use tu móvil.
+```
+
+**Notas de la primera versión** (máx. 500)
+
+```text
+Primera versión de Nano Habits: hábitos diarios, semanales y mensuales, rachas, estadísticas, avisos y copia de tus datos.
+```
+
+## Gráficos
+
+En [`graficos/`](graficos): icono de 512 × 512, gráfico de funciones de 1024 × 500 y seis capturas de
+1080 × 1920, numeradas en el orden en que conviene subirlas. Las pantallas salen de la vista web de
+desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil antes de publicar.
+
+## Categoría y contacto
+
+| Campo | Propuesta |
+|---|---|
+| Categoría | Productividad |
+| Correo público | [pendiente] |
+| Web | [pendiente, opcional] |
+| Política de privacidad | [URL pública de [`privacidad.md`](privacidad.md)] |
+
+## Contenido de la aplicación
+
+| Apartado | Respuesta propuesta | Motivo |
+|---|---|---|
+| Inicio de sesión | Todo accesible sin credenciales | No hay cuentas |
+| Anuncios | No | No los incluye |
+| Clasificación | «No» a violencia, sexo, lenguaje, drogas, apuestas, compras e interacción entre usuarios | No hay contenido de ese tipo |
+| Audiencia | A partir de 13 años | No se dirige a niños; por debajo de 13 se aplican las normas para familias |
+| Seguridad de los datos | No recopila ni comparte datos | El código no hace peticiones de red ni lleva analítica |
+| App gubernamental | No | |
+| Funciones financieras | Ninguna | |
+| Salud | Sin funciones de salud | Solo registra si un hábito está hecho; no mide ni aconseja nada |
+| Estado de comerciante | [Lo declara Intnovaction] | Declaración legal según la normativa de la UE |
+
+## Antes de enviarla
+
+- [ ] Probar la app en un móvil real.
+- [ ] Rellenar correo, dirección y comerciante.
+- [ ] Publicar la política de privacidad en una URL pública.
+- [ ] Confirmar la razón social: Apple muestra «INTNOVACTION GLOBAL SYSTEMS SL» y Google, «SRL».
