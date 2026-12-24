@@ -57,8 +57,10 @@ export function startOf(habit: Habit, marks: Marks): Day {
   return start;
 }
 
-export function isActiveOn(habit: Habit, marks: Marks, day: Day): boolean {
-  return day >= startOf(habit, marks) && (habit.archivedAt === null || day < habit.archivedAt);
+/** Devuelve un predicado: ¿el hábito existía ya ese día y seguía sin archivar? */
+export function activeDays(habit: Habit, marks: Marks): (day: Day) => boolean {
+  const start = startOf(habit, marks);
+  return (day) => day >= start && (habit.archivedAt === null || day < habit.archivedAt);
 }
 
 export function countInWeek(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): number {
@@ -71,7 +73,7 @@ export function countInWeek(habit: Habit, marks: Marks, day: Day, firstWeekday: 
  * a su número de veces.
  */
 export function isPending(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): boolean {
-  if (isMarked(marks, habit.id, day) || !isActiveOn(habit, marks, day)) return false;
+  if (isMarked(marks, habit.id, day) || !activeDays(habit, marks)(day)) return false;
   if (habit.scheduleType === 'weekly') return countInWeek(habit, marks, day, firstWeekday) < habit.timesPerWeek;
   return isScheduled(habit, day);
 }

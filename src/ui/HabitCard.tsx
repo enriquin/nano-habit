@@ -14,18 +14,19 @@ type Props = {
   week: Day[];
   today: Day;
   markedDays: ReadonlySet<Day>;
-  caption: string;
+  schedule: string;
+  streak: string;
   onToggle: (day: Day) => void;
   onEdit: () => void;
 };
 
-export function HabitCard({ habit, week, today, markedDays, caption, onToggle, onEdit }: Props) {
+export function HabitCard({ habit, week, today, markedDays, schedule, streak, onToggle, onEdit }: Props) {
   const { scheme } = useTheme();
   return (
     <Card style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${habit.name}, ${caption}`}
+        accessibilityLabel={`${habit.name}, ${schedule}. ${streak}`}
         accessibilityHint="Abre el hábito para editarlo o archivarlo"
         hitSlop={8}
         onPress={onEdit}
@@ -35,7 +36,7 @@ export function HabitCard({ habit, week, today, markedDays, caption, onToggle, o
           {habit.name}
         </Text>
         <Text variant="caption" color="textMuted">
-          {caption}
+          {streak}
         </Text>
       </Pressable>
       <View style={styles.week}>

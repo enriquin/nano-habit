@@ -1,0 +1,51 @@
+import { fireEvent, screen } from 'expo-router/testing-library';
+
+import { addDays } from '@/domain/day';
+
+import { renderApp } from '../helpers/app';
+import { openTestRepository } from '../helpers/database';
+import { draft } from '../helpers/habits';
+
+const TODAY = '2026-12-24';
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+it('muestra rachas y porcentajes, y cambia con el periodo', async () => {
+  const { repository } = await openTestRepository();
+  const reading = repository.createHabit(draft(), addDays(TODAY, -9));
+  const sport = repository.createHabit(draft({ name: 'Ejercicio' }), addDays(TODAY, -9));
+  // Lectura: 6 de 9 días hasta ayer, los 3 últimos seguidos. Ejercicio: nada.
+  for (const back of [9, 8, 7, 3, 2, 1]) repository.toggleMark(reading, addDays(TODAY, -back));
+
+  await renderApp(repository, '/stats');
+  expect(screen.getByLabelText('Racha actual: 3 días')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Mejor racha: 3 días')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Cumplimiento: 33 %')).toBeOnTheScreen();
+  expect(screen.getByText('67 %')).toBeOnTheScreen();
+  expect(screen.getByText('Racha 3 · mejor 3 días')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Mapa de calor de las últimas 16 semanas: 6 días con actividad')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Semana' }));
+  expect(screen.getByLabelText('Cumplimiento: 50 %')).toBeOnTheScreen();
+  expect(screen.getByText('100 %')).toBeOnTheScreen();
+
+  // Un hábito archivado sale de la lista.
+  await fireEvent.press(screen.getByLabelText('Hoy, pestaña 1 de 3'));
+  expect(await screen.findByText('Racha: 3 días')).toBeOnTheScreen();
+  repository.archiveHabit(sport, TODAY);
+  await fireEvent.press(await screen.findByLabelText('Estadísticas, pestaña 2 de 3'));
+  expect(await screen.findByText('Lectura')).toBeOnTheScreen();
+  expect(screen.queryByText('Ejercicio')).toBeNull();
+});
+
+it('sin hábitos explica qué aparecerá', async () => {
+  const { repository } = await openTestRepository();
+  await renderApp(repository, '/stats');
+  expect(screen.getByText('Aún no hay nada que contar')).toBeOnTheScreen();
+});

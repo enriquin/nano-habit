@@ -3,9 +3,11 @@ import { and, asc, eq, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import type { Day } from '../domain/day';
 import { indexMarks, type Habit, type HabitDraft, type Marks } from '../domain/habit';
 import { parseSettings, type Settings } from '../domain/settings';
+import type { Streak } from '../domain/streaks';
 
 import type { Database } from './database';
 import { entries, habits, settings } from './schema';
+import { streaksQuery } from './streaksQuery';
 
 /** Único acceso a la base de datos. Avisa a los suscriptores después de cada escritura. */
 export class Repository {
@@ -35,6 +37,10 @@ export class Repository {
 
   archivedHabits(): Habit[] {
     return this.db.select().from(habits).where(isNotNull(habits.archivedAt)).orderBy(asc(habits.sortOrder)).all();
+  }
+
+  allHabits(): Habit[] {
+    return this.db.select().from(habits).orderBy(asc(habits.sortOrder)).all();
   }
 
   habit(id: number): Habit | undefined {
@@ -69,6 +75,12 @@ export class Repository {
 
   marks(): Marks {
     return indexMarks(this.db.select({ habitId: entries.habitId, day: entries.day }).from(entries).all());
+  }
+
+  /** Racha de cada hábito. Los que no tienen ninguna no aparecen. */
+  streaks(today: Day): Map<number, Streak> {
+    const rows = this.db.all<Streak & { habitId: number }>(streaksQuery(today, this.settings().firstWeekday));
+    return new Map(rows.map(({ habitId, current, best }) => [habitId, { current, best }]));
   }
 
   /** Marca el día o quita la marca. Devuelve si ha quedado marcado. */

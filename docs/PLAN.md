@@ -34,10 +34,10 @@ En las tres opciones el widget se escribe en nativo, así que deciden el lenguaj
 | Capa | Elección |
 |---|---|
 | Navegación | Expo Router |
-| Datos | SQLite (`expo-sqlite`) + Drizzle ORM (migraciones tipadas, `useLiveQuery`) |
+| Datos | SQLite (`expo-sqlite`) + Drizzle ORM (migraciones tipadas) |
 | Avisos | `expo-notifications` |
 | UI | Reanimated, Gesture Handler, Skia (gráficas y mapa de calor), `expo-haptics` |
-| Tests | Jest sobre el dominio |
+| Tests | Jest: unitarios sobre el dominio e integración sobre SQLite real y las rutas de la app |
 | Builds | EAS Build, con development build desde el principio |
 
 ## 3. Arquitectura
@@ -47,7 +47,9 @@ Cuatro capas, con dependencias solo hacia abajo:
 1. **UI**: pantallas y componentes (Expo Router).
 2. **Dominio**: TypeScript puro, sin React ni APIs nativas. Cálculo de rachas, calendario de
    cada hábito y planificador de notificaciones. Es la capa que se testea con Jest.
-3. **Datos**: esquema Drizzle, migraciones y repositorios sobre SQLite.
+3. **Datos**: esquema Drizzle, migraciones y repositorios sobre SQLite. El repositorio avisa de cada
+   escritura y `useQuery` vuelve a leer; hace de `useLiveQuery`, que depende de eventos nativos de
+   `expo-sqlite` y no se puede usar en los tests.
 4. **Puentes nativos**: notificaciones, backup y, más adelante, widget.
 
 Estructura de carpetas prevista:
@@ -77,7 +79,8 @@ Setting (key, value)
 - **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`)
   y `weekly` (N veces por semana, en `times_per_week`).
 - **Estadísticas en SQL**: las rachas son un problema de *gaps and islands* y se resuelven con
-  window functions (`ROW_NUMBER`), que SQLite soporta.
+  window functions (`ROW_NUMBER`), que SQLite soporta. `domain/streaks` contiene la definición de
+  referencia y un test comprueba con datos aleatorios que el SQL da lo mismo.
 - **Configuración**: los ajustes (avisos activados, horas, tema, primer día de la semana) viven
   en `Setting`, dentro de la misma base de datos.
 
@@ -160,18 +163,23 @@ Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
 - Implicación para ahora: conviene que la ubicación de la base de datos sea configurable, porque
   en iOS tendrá que moverse al contenedor del App Group.
 
-## 10. Decisiones abiertas
+## 10. Decisiones tomadas
 
-Los mockups asumen una respuesta para cada una; hay que confirmarlas antes de la fase 1.
+Son los supuestos de los mockups más lo que faltaba por definir. Todo vive en `src/domain`, así que
+cambiar una regla no afecta a las pantallas.
 
-| Decisión | Supuesto actual |
+| Decisión | Regla implementada |
 |---|---|
-| Tipo de hábito: ¿solo sí/no o también cuantitativo (30 min, 20 páginas)? | Solo sí/no (`value` queda en el esquema por si se amplía) |
-| Frecuencia: ¿solo diaria o también días concretos y N veces por semana? | Las tres |
-| Definición de racha en hábitos no diarios | Sin decidir |
-| Aviso de las 9:00: ¿desde el primer día sin marcar? | Sí, desde 1 día |
-| "Sin marcar": ¿ningún hábito marcado o alguno pendiente? | Ningún hábito marcado ese día |
-| Tema | Oscuro en los mockups; opción Sistema / Claro / Oscuro en Ajustes |
+| Tipo de hábito | Solo sí/no (`value` queda en el esquema por si se amplía) |
+| Frecuencia | Diaria, días concretos y N veces por semana (de 1 a 6) |
+| Racha, hábito diario o de días concretos | Días previstos seguidos con marca; los días que no tocan ni suman ni rompen |
+| Racha, hábito semanal | Semanas seguidas que llegan a N. La semana empieza en el día elegido en Ajustes |
+| Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |
+| Lo que aún se puede cumplir | Hoy y la semana en curso nunca rompen una racha ni bajan el cumplimiento |
+| Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito |
+| Aviso de las 9:00 | Desde el primer día sin marcar |
+| "Sin marcar" | Ningún hábito marcado ese día |
+| Tema | Opción Sistema / Claro / Oscuro en Ajustes |
 
 ## 11. Requisitos externos
 

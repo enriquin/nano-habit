@@ -1,0 +1,69 @@
+import { bestWeekday, compliance, heatmap, monthRange, rate, sumCompliance } from '@/domain/stats';
+import { layoutCells } from '@/ui/heatmapLayout';
+
+import { habit, marksOf } from '../helpers/habits';
+
+const TODAY = '2026-12-24'; // jueves
+const measure = (h: ReturnType<typeof habit>, days: string[], weeks = 1) => compliance(h, marksOf({ 1: days }), TODAY, 1, weeks);
+
+describe('cumplimiento', () => {
+  it('hoy solo cuenta si está hecho', () => {
+    expect(measure(habit(), ['2026-12-21', '2026-12-22'])).toEqual({ done: 2, expected: 3 });
+    expect(measure(habit(), ['2026-12-21', '2026-12-22', '2026-12-24'])).toEqual({ done: 3, expected: 4 });
+  });
+
+  it('empieza a contar al crear el hábito', () => {
+    expect(measure(habit({ createdAt: '2026-12-23' }), [], 16)).toEqual({ done: 0, expected: 1 });
+  });
+
+  it('en días concretos ignora los que no tocan', () => {
+    const lxv = habit({ scheduleType: 'days', scheduleDays: [1, 3, 5] });
+    expect(measure(lxv, ['2026-12-21', '2026-12-22'])).toEqual({ done: 1, expected: 2 });
+  });
+
+  it('en semanales no pasa del objetivo ni penaliza lo que aún cabe en la semana', () => {
+    const weekly = habit({ scheduleType: 'weekly', timesPerWeek: 3, createdAt: '2026-12-14' });
+    expect(measure(weekly, ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-21'], 4)).toEqual({ done: 4, expected: 4 });
+    expect(measure(weekly, ['2026-12-14'], 4)).toEqual({ done: 1, expected: 3 });
+  });
+
+  it('en semanales prorratea la semana en que se creó', () => {
+    const weekly = habit({ scheduleType: 'weekly', timesPerWeek: 5, createdAt: '2026-12-19' });
+    expect(measure(weekly, ['2026-12-19', '2026-12-20'], 4)).toMatchObject({ done: 2 });
+    // Dos días posibles la semana pasada; en la actual ya se han perdido tres de siete.
+    expect(measure(weekly, ['2026-12-19', '2026-12-20'], 4).expected).toBe(2 + 1);
+  });
+
+  it('sin nada previsto no hay porcentaje', () => {
+    expect(rate(measure(habit({ createdAt: TODAY }), []))).toBeNull();
+    expect(rate(sumCompliance([{ done: 1, expected: 2 }, { done: 2, expected: 2 }]))).toBe(0.75);
+    expect(rate(sumCompliance([]))).toBeNull();
+  });
+});
+
+describe('mapa de calor', () => {
+  const habits = [habit({ id: 1 }), habit({ id: 2 }), habit({ id: 3 })];
+  const marks = marksOf({ 1: ['2026-12-21', '2026-12-22', '2026-12-23'], 2: ['2026-12-22', '2026-12-23'], 3: ['2026-12-23'] });
+
+  it('tiene una celda por día y deja vacíos los futuros', () => {
+    const cells = heatmap(habits, marks, TODAY, 1, 16);
+    expect(cells).toHaveLength(112);
+    expect(cells[0].day).toBe('2026-09-07');
+    expect(cells.slice(-7).map(({ level }) => level)).toEqual([1, 2, 3, 0, null, null, null]);
+    expect(monthRange(cells)).toBe('sep – dic');
+  });
+
+  it('se reparte en columnas de siete sin salirse del ancho', () => {
+    const rects = layoutCells(heatmap(habits, marks, TODAY, 1, 16), 300);
+    expect(rects).toHaveLength(109);
+    expect(rects[7]).toMatchObject({ y: 0 });
+    const last = rects[rects.length - 1];
+    expect(last.x + last.width).toBeCloseTo(300);
+  });
+});
+
+it('el mejor día es el que más marcas acumula en el periodo', () => {
+  const marks = marksOf({ 1: ['2026-12-15', '2026-12-22', '2026-12-23', '2020-01-01'] });
+  expect(bestWeekday([habit()], marks, TODAY, 1, 16)).toBe(2);
+  expect(bestWeekday([habit()], marksOf({}), TODAY, 1, 16)).toBeNull();
+});

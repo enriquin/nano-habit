@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useQuery, useRepository } from '@/data/hooks';
 import { formatLongDay, weekdayLetters, weekdayOf, weekOf } from '@/domain/day';
 import { daysOf, describeSchedule, progressOn } from '@/domain/habit';
+import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { HabitCard } from '@/ui/HabitCard';
@@ -17,14 +18,17 @@ export default function TodayScreen() {
   const router = useRouter();
   const repository = useRepository();
   const today = useToday();
-  const { habits, marks, firstWeekday } = useQuery((r) => ({
+  const { habits, all, marks, streaks, firstWeekday } = useQuery((r) => ({
     habits: r.activeHabits(),
+    all: r.allHabits(),
+    streaks: r.streaks(today),
     marks: r.marks(),
     firstWeekday: r.settings().firstWeekday,
   }));
 
   const week = weekOf(today, firstWeekday);
   const { done, total } = progressOn(habits, marks, today, firstWeekday);
+  const overall = overallStreak(all, marks, today, firstWeekday);
 
   return (
     <Screen>
@@ -47,7 +51,14 @@ export default function TodayScreen() {
       ) : (
         <>
           <Card>
-            <Text variant="strong">{total === 0 ? 'Hoy no te toca ningún hábito' : `${done} de ${total} ${total === 1 ? 'hábito' : 'hábitos'} hoy`}</Text>
+            <View style={styles.summary}>
+              <Text variant="strong" style={styles.fill}>
+                {total === 0 ? 'Hoy no te toca ningún hábito' : `${done} de ${total} ${total === 1 ? 'hábito' : 'hábitos'} hoy`}
+              </Text>
+              <Text variant="small" color="textMuted">
+                Racha: {overall.current} {overall.current === 1 ? 'día' : 'días'}
+              </Text>
+            </View>
             <ProgressBar value={total === 0 ? 0 : done / total} />
           </Card>
           <View aria-hidden style={styles.weekdays}>
@@ -64,7 +75,8 @@ export default function TodayScreen() {
               week={week}
               today={today}
               markedDays={daysOf(marks, habit.id)}
-              caption={describeSchedule(habit, firstWeekday)}
+              schedule={describeSchedule(habit, firstWeekday)}
+              streak={describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType)}
               onToggle={(day) => repository.toggleMark(habit.id, day)}
               onEdit={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
             />
@@ -78,6 +90,7 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   weekdays: { flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
   weekday: { flex: 1, textAlign: 'center' },
 });
