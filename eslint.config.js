@@ -3,7 +3,7 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', 'coverage/*', 'drizzle/*', 'android/*', 'ios/*'] },
+  { ignores: ['dist/*', 'coverage/*', 'drizzle/*', '.expo/*', 'android/*', 'ios/*'] },
   {
     // El dominio es TypeScript puro: ni React ni APIs nativas ni capas superiores.
     files: ['src/domain/**'],

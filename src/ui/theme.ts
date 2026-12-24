@@ -57,4 +57,14 @@ export type Theme = { scheme: ColorScheme; colors: Colors };
 
 export const ThemeContext = createContext<Theme>({ scheme: 'dark', colors: dark });
 
+/**
+ * Color de un hábito usado como trazo o borde. Los tonos son claros: sobre fondo claro hay que
+ * oscurecerlos para que se distingan. Como relleno se usan tal cual, con `onAccent` encima.
+ */
+export function inkFor(color: string, scheme: ColorScheme): string {
+  if (scheme === 'dark') return color;
+  const channels = [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.5));
+  return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export const useTheme = () => useContext(ThemeContext);

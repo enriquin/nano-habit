@@ -1,0 +1,43 @@
+import { customType, index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+import type { Weekday } from '../domain/day';
+
+/** Días de la semana como dígitos ('135' = L, X, V), para consultarlos en SQL con `instr`. */
+const weekdays = customType<{ data: Weekday[]; driverData: string }>({
+  dataType: () => 'text',
+  toDriver: (days) => [...days].sort().join(''),
+  fromDriver: (digits) => [...digits].map(Number),
+});
+
+export const habits = sqliteTable('habit', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  icon: text('icon').notNull(),
+  color: text('color').notNull(),
+  scheduleType: text('schedule_type', { enum: ['daily', 'days', 'weekly'] }).notNull(),
+  scheduleDays: weekdays('schedule_days').notNull(),
+  timesPerWeek: integer('times_per_week').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+  createdAt: text('created_at').notNull(),
+  archivedAt: text('archived_at'),
+});
+
+export const entries = sqliteTable(
+  'entry',
+  {
+    habitId: integer('habit_id')
+      .notNull()
+      .references(() => habits.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    /** Reservado para hábitos cuantitativos; hoy siempre es 1. */
+    value: real('value').notNull().default(1),
+    note: text('note'),
+  },
+  (table) => [primaryKey({ columns: [table.habitId, table.day] }), index('entry_day_idx').on(table.day)],
+);
+
+export const settings = sqliteTable('setting', {
+  key: text('key').primaryKey(),
+  /** Valor en JSON. */
+  value: text('value').notNull(),
+});

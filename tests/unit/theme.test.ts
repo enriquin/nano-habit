@@ -1,4 +1,5 @@
-import { palettes, type Colors } from '@/ui/theme';
+import { habitColors } from '@/ui/habitOptions';
+import { inkFor, palettes, type Colors } from '@/ui/theme';
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -21,6 +22,11 @@ describe.each(['light', 'dark'] as const)('tema %s', (scheme) => {
   it.each(textColors)('%s cumple contraste AA sobre fondo y superficie', (name) => {
     expect(contrast(colors[name], colors.background)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors[name], colors.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(habitColors)('el color $label se distingue como icono y como relleno', ({ hex }) => {
+    expect(contrast(inkFor(hex, scheme), colors.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors.onAccent, hex)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('el texto sobre el acento es legible', () => {

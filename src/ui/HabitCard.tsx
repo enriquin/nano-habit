@@ -1,0 +1,64 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import type { Day } from '@/domain/day';
+import { isScheduled, type Habit } from '@/domain/habit';
+
+import { Card } from './Card';
+import { DayCell } from './DayCell';
+import { Icon } from './Icon';
+import { Text } from './Text';
+import { inkFor, useTheme } from './theme';
+
+type Props = {
+  habit: Habit;
+  week: Day[];
+  today: Day;
+  markedDays: ReadonlySet<Day>;
+  caption: string;
+  onToggle: (day: Day) => void;
+  onEdit: () => void;
+};
+
+export function HabitCard({ habit, week, today, markedDays, caption, onToggle, onEdit }: Props) {
+  const { scheme } = useTheme();
+  return (
+    <Card style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${habit.name}, ${caption}`}
+        accessibilityHint="Abre el hábito para editarlo o archivarlo"
+        hitSlop={8}
+        onPress={onEdit}
+        style={styles.header}>
+        <Icon name={habit.icon} size={18} color={inkFor(habit.color, scheme)} />
+        <Text variant="strong" numberOfLines={1} style={styles.name}>
+          {habit.name}
+        </Text>
+        <Text variant="caption" color="textMuted">
+          {caption}
+        </Text>
+      </Pressable>
+      <View style={styles.week}>
+        {week.map((day) => (
+          <DayCell
+            key={day}
+            habitName={habit.name}
+            color={habit.color}
+            day={day}
+            today={today}
+            marked={markedDays.has(day)}
+            scheduled={isScheduled(habit, day)}
+            onToggle={() => onToggle(day)}
+          />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { paddingHorizontal: 12, paddingVertical: 12, gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
+  name: { flex: 1 },
+  week: { flexDirection: 'row', gap: 5 },
+});

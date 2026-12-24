@@ -1,0 +1,109 @@
+import { and, asc, eq, isNotNull, isNull, max, sql } from 'drizzle-orm';
+
+import type { Day } from '../domain/day';
+import { indexMarks, type Habit, type HabitDraft, type Marks } from '../domain/habit';
+import { parseSettings, type Settings } from '../domain/settings';
+
+import type { Database } from './database';
+import { entries, habits, settings } from './schema';
+
+/** Único acceso a la base de datos. Avisa a los suscriptores después de cada escritura. */
+export class Repository {
+  private listeners = new Set<() => void>();
+  private version = 0;
+
+  constructor(private readonly db: Database) {}
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** Cambia con cada escritura; sirve de instantánea para `useSyncExternalStore`. */
+  getVersion = () => this.version;
+
+  private changed() {
+    this.version += 1;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  activeHabits(): Habit[] {
+    return this.db.select().from(habits).where(isNull(habits.archivedAt)).orderBy(asc(habits.sortOrder)).all();
+  }
+
+  archivedHabits(): Habit[] {
+    return this.db.select().from(habits).where(isNotNull(habits.archivedAt)).orderBy(asc(habits.sortOrder)).all();
+  }
+
+  habit(id: number): Habit | undefined {
+    return this.db.select().from(habits).where(eq(habits.id, id)).get();
+  }
+
+  createHabit(draft: HabitDraft, today: Day): number {
+    const last = this.db.select({ value: max(habits.sortOrder) }).from(habits).get();
+    const { id } = this.db
+      .insert(habits)
+      .values({ ...draft, name: draft.name.trim(), sortOrder: (last?.value ?? 0) + 1, createdAt: today })
+      .returning({ id: habits.id })
+      .get();
+    this.changed();
+    return id;
+  }
+
+  updateHabit(id: number, draft: HabitDraft) {
+    this.db.update(habits).set({ ...draft, name: draft.name.trim() }).where(eq(habits.id, id)).run();
+    this.changed();
+  }
+
+  archiveHabit(id: number, today: Day) {
+    this.db.update(habits).set({ archivedAt: today }).where(eq(habits.id, id)).run();
+    this.changed();
+  }
+
+  restoreHabit(id: number) {
+    this.db.update(habits).set({ archivedAt: null }).where(eq(habits.id, id)).run();
+    this.changed();
+  }
+
+  marks(): Marks {
+    return indexMarks(this.db.select({ habitId: entries.habitId, day: entries.day }).from(entries).all());
+  }
+
+  /** Marca el día o quita la marca. Devuelve si ha quedado marcado. */
+  toggleMark(habitId: number, day: Day): boolean {
+    const removed = this.db
+      .delete(entries)
+      .where(and(eq(entries.habitId, habitId), eq(entries.day, day)))
+      .returning({ day: entries.day })
+      .all();
+    if (removed.length === 0) this.db.insert(entries).values({ habitId, day }).run();
+    this.changed();
+    return removed.length === 0;
+  }
+
+  settings(): Settings {
+    const rows = this.db.select().from(settings).all();
+    return parseSettings(Object.fromEntries(rows.map(({ key, value }) => [key, parseJson(value)])));
+  }
+
+  updateSettings(changes: Partial<Settings>) {
+    const rows = Object.entries(changes).map(([key, value]) => ({ key, value: JSON.stringify(value) }));
+    if (rows.length === 0) return;
+    this.db
+      .insert(settings)
+      .values(rows)
+      .onConflictDoUpdate({ target: settings.key, set: { value: sql`excluded.value` } })
+      .run();
+    this.changed();
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { palettes, ThemeContext, type ColorScheme } from './theme';
+import type { ThemePreference } from '@/domain/settings';
 
-export type ThemePreference = 'system' | ColorScheme;
+import { palettes, ThemeContext, type ColorScheme } from './theme';
 
 export function ThemeProvider({ preference = 'system', children }: { preference?: ThemePreference; children: ReactNode }) {
   const system = useColorScheme();
