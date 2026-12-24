@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { openRepository } from '@/data/client';
 import { RepositoryContext, useQuery } from '@/data/hooks';
 import type { Repository } from '@/data/repository';
+import { useReminderSync } from '@/platform/useReminders';
 import { useTheme } from '@/ui/theme';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
 export { ErrorBoundary } from 'expo-router';
 
 function Navigation() {
+  useReminderSync();
   const { theme } = useQuery((repository) => repository.settings());
   return (
     <ThemeProvider preference={theme}>

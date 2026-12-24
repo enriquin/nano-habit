@@ -4,31 +4,40 @@ import { StyleSheet, View } from 'react-native';
 import { useQuery, useRepository } from '@/data/hooks';
 import { formatLongDay, weekdayLetters, weekdayOf, weekOf } from '@/domain/day';
 import { daysOf, describeSchedule, progressOn } from '@/domain/habit';
+import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
+import { useReminderPermission } from '@/platform/useReminders';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { HabitCard } from '@/ui/HabitCard';
+import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { useToday } from '@/ui/useToday';
 
 export default function TodayScreen() {
   const router = useRouter();
   const repository = useRepository();
   const today = useToday();
-  const { habits, all, marks, streaks, firstWeekday } = useQuery((r) => ({
+  const { colors } = useTheme();
+  const permission = useReminderPermission();
+  const { habits, all, marks, streaks, settings } = useQuery((r) => ({
     habits: r.activeHabits(),
     all: r.allHabits(),
     streaks: r.streaks(today),
     marks: r.marks(),
-    firstWeekday: r.settings().firstWeekday,
+    settings: r.settings(),
   }));
 
+  const { firstWeekday } = settings;
   const week = weekOf(today, firstWeekday);
   const { done, total } = progressOn(habits, marks, today, firstWeekday);
   const overall = overallStreak(all, marks, today, firstWeekday);
+  // `undefined` es que aún se está leyendo: solo se avisa si está denegado de verdad.
+  const tonight = describeTonight({ settings, habits, marks, now: new Date(), allowed: permission !== 'denied' });
 
   return (
     <Screen>
@@ -81,6 +90,19 @@ export default function TodayScreen() {
               onEdit={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
             />
           ))}
+          {tonight && (
+            <View accessible style={[styles.tonight, { borderColor: colors.border }]}>
+              <Icon name="bell" color={colors.accentText} />
+              <View style={styles.fill}>
+                <Text variant="strong" style={styles.tonightTitle}>
+                  {tonight.title}
+                </Text>
+                <Text variant="small" color="textMuted">
+                  {tonight.detail}
+                </Text>
+              </View>
+            </View>
+          )}
         </>
       )}
     </Screen>
@@ -91,6 +113,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  tonight: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
+  tonightTitle: { fontSize: 14 },
   weekdays: { flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
   weekday: { flex: 1, textAlign: 'center' },
 });

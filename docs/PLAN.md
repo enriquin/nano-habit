@@ -104,10 +104,17 @@ El planificador es una función pura: `(configuración, marcas, fecha actual) �
 notificaciones`. Se ejecuta en cada arranque, de modo que la app se recupera sola si el sistema
 borra las alarmas o tras restaurar un backup.
 
+`ReminderSync` agrupa los cambios seguidos en una sola reprogramación. El permiso se pide al crear
+el primer hábito, no al abrir la app.
+
+Los días en que no toca ningún hábito ni avisan ni cuentan como días sin marcar.
+
 Restricciones:
 
 - **iOS** admite 64 notificaciones pendientes; la ventana de 14 días × 2 avisos usa 28.
 - **Android 13+** exige pedir el permiso `POST_NOTIFICATIONS`.
+- **Android** no garantiza el minuto exacto sin el permiso de alarmas exactas, que Google reserva a
+  relojes y calendarios. No se pide: el aviso puede retrasarse algo con el móvil en reposo.
 - Algunos fabricantes de Android (Xiaomi, Huawei) retrasan o eliminan alarmas.
 
 ## 6. Copia de seguridad

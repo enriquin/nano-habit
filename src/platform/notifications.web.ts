@@ -1,0 +1,8 @@
+import type { ReminderPort } from './reminderPort';
+
+/** La web solo se usa para desarrollar y no puede programar avisos locales. */
+export const reminderPort: ReminderPort = {
+  permission: async () => 'granted',
+  requestPermission: async () => 'granted',
+  replaceAll: async () => {},
+};

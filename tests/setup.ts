@@ -7,4 +7,7 @@ jest.mock('@shopify/react-native-skia', () => {
   return { Canvas: View, RoundedRect: View };
 });
 
+// Sistema de notificaciones falso, compartido con los tests a través de helpers/reminders.
+jest.mock('@/platform/notifications', () => ({ reminderPort: require('./helpers/reminders').fakePort }));
+
 export {};

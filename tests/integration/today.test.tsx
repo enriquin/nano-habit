@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { renderApp } from '../helpers/app';
 import { openTestRepository } from '../helpers/database';
 import { draft } from '../helpers/habits';
+import { fakePort } from '../helpers/reminders';
 
 // Jueves 24 de diciembre de 2026, a mediodía.
 beforeEach(() => {
@@ -88,4 +89,16 @@ it('cambia de día a medianoche', async () => {
   });
   expect(screen.getByText('Viernes, 25 de diciembre')).toBeOnTheScreen();
   expect(screen.getByLabelText('Lectura, viernes 25, pendiente')).toBeEnabled();
+});
+
+it('marcar en la app reprograma los avisos y actualiza la tarjeta', async () => {
+  const { repository } = await openTestRepository();
+  repository.createHabit(draft(), '2026-12-24');
+  await renderApp(repository);
+  expect(await screen.findByText('Si no marcas nada, te aviso a las 22:00')).toBeOnTheScreen();
+  expect(fakePort.scheduled[0].at).toEqual(new Date(2026, 11, 24, 22));
+
+  await press('Lectura, jueves 24, pendiente');
+  expect(screen.getByText('Día completo')).toBeOnTheScreen();
+  expect(fakePort.scheduled[0].at).toEqual(new Date(2026, 11, 25, 22));
 });

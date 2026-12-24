@@ -1,0 +1,27 @@
+import type { Reminder } from '@/domain/reminders';
+import type { ReminderPermission, ReminderPort } from '@/platform/reminderPort';
+
+/** Sistema de notificaciones en memoria. `scheduled` es lo que quedaría pendiente. */
+export class FakePort implements ReminderPort {
+  status: ReminderPermission = 'granted';
+  answer: ReminderPermission = 'granted';
+  scheduled: Reminder[] = [];
+  requests = 0;
+  replacements = 0;
+
+  permission = async () => this.status;
+
+  requestPermission = async () => {
+    this.requests += 1;
+    this.status = this.answer;
+    return this.status;
+  };
+
+  replaceAll = async (reminders: Reminder[]) => {
+    this.replacements += 1;
+    this.scheduled = reminders;
+  };
+}
+
+/** El que usa la app en los tests de integración. Cada archivo de test tiene el suyo. */
+export const fakePort = new FakePort();
