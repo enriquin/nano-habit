@@ -1,0 +1,71 @@
+import { BackupError, parseBackup, toCsv, toJson, type BackupData } from '@/domain/backup';
+import { defaultSettings } from '@/domain/settings';
+
+import { habit } from '../helpers/habits';
+
+const data: BackupData = {
+  habits: [
+    habit({ id: 1, name: 'Leer; "mucho"' }),
+    habit({ id: 7, name: 'Correr', scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20' }),
+  ],
+  entries: [
+    { habitId: 7, day: '2026-12-02', value: 1, note: null },
+    { habitId: 1, day: '2026-12-02', value: 1.5, note: 'línea 1\nlínea 2' },
+    { habitId: 1, day: '2026-12-01', value: 1, note: null },
+  ],
+  settings: { ...defaultSettings, theme: 'dark' },
+};
+const now = new Date('2026-12-24T12:00:00Z');
+
+/** Exporta los datos, los altera y devuelve el error que da al leerlos. */
+function errorAfter(change: (raw: any) => void): string {
+  const raw = JSON.parse(toJson(data, now));
+  change(raw);
+  try {
+    parseBackup(JSON.stringify(raw));
+  } catch (error) {
+    if (error instanceof BackupError) return error.message;
+    throw error;
+  }
+  return 'sin error';
+}
+
+it('lo exportado se puede volver a leer igual', () => {
+  expect(parseBackup(toJson(data, now))).toEqual(data);
+});
+
+it.each(['', 'hola', '[]', 'null', '{}', '{"app":"otra","version":1}'])('rechaza %j', (text) => {
+  expect(() => parseBackup(text)).toThrow(BackupError);
+});
+
+it.each<[string, (raw: any) => void]>([
+  ['versión futura', (raw) => (raw.version = 2)],
+  ['sin marcas', (raw) => delete raw.entries],
+  ['hábito repetido', (raw) => (raw.habits[1].id = 1)],
+  ['nombre vacío', (raw) => (raw.habits[0].name = ' ')],
+  ['color inválido', (raw) => (raw.habits[0].color = 'red')],
+  ['frecuencia desconocida', (raw) => (raw.habits[0].scheduleType = 'monthly')],
+  ['días concretos sin días', (raw) => (raw.habits[1].scheduleDays = [])],
+  ['día de la semana imposible', (raw) => (raw.habits[1].scheduleDays = [7])],
+  ['fecha imposible', (raw) => (raw.entries[0].day = '2026-02-30')],
+  ['marca sin hábito', (raw) => (raw.entries[0].habitId = 99)],
+  ['marca repetida', (raw) => raw.entries.push(raw.entries[0])],
+  ['valor no numérico', (raw) => (raw.entries[0].value = '1')],
+])('rechaza una copia con %s', (_, change) => {
+  expect(errorAfter(change)).not.toBe('sin error');
+});
+
+it('unos ajustes que faltan o no valen no impiden importar', () => {
+  const raw = JSON.parse(toJson(data, now));
+  delete raw.settings;
+  expect(parseBackup(JSON.stringify(raw)).settings).toEqual(defaultSettings);
+});
+
+it('el CSV va ordenado y escapa separadores, comillas y saltos de línea', () => {
+  expect(toCsv(data)).toBe(
+    '\uFEFFFecha;Hábito;Valor;Nota\r\n' +
+      '2026-12-01;"Leer; ""mucho""";1;\r\n' +
+      '2026-12-02;"Leer; ""mucho""";1,5;"línea 1\nlínea 2"\r\n' +
+      '2026-12-02;Correr;1;\r\n',
+  );
+});

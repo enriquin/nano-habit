@@ -1,5 +1,6 @@
 import { and, asc, eq, isNotNull, isNull, max, sql } from 'drizzle-orm';
 
+import type { BackupData } from '../domain/backup';
 import type { Day } from '../domain/day';
 import { indexMarks, type Habit, type HabitDraft, type Marks } from '../domain/habit';
 import { parseSettings, type Settings } from '../domain/settings';
@@ -110,6 +111,41 @@ export class Repository {
       .run();
     this.changed();
   }
+
+  exportData(): BackupData {
+    return {
+      habits: this.allHabits(),
+      entries: this.db.select().from(entries).orderBy(asc(entries.day), asc(entries.habitId)).all(),
+      settings: this.settings(),
+    };
+  }
+
+  /** Sustituye todos los datos por los de la copia. Si algo falla, se queda todo como estaba. */
+  importData(backup: BackupData) {
+    this.db.transaction((tx) => {
+      tx.delete(entries).run();
+      tx.delete(habits).run();
+      tx.delete(settings).run();
+      for (const rows of chunks(backup.habits)) tx.insert(habits).values(rows).run();
+      for (const rows of chunks(backup.entries)) tx.insert(entries).values(rows).run();
+      const rows = Object.entries(backup.settings).map(([key, value]) => ({ key, value: JSON.stringify(value) }));
+      tx.insert(settings).values(rows).run();
+    });
+    this.changed();
+  }
+
+  /**
+   * Vuelca el WAL al archivo principal, para que la copia de seguridad del sistema no capture la
+   * base de datos a medias.
+   */
+  checkpoint() {
+    this.db.all(sql`PRAGMA wal_checkpoint(TRUNCATE)`);
+  }
+}
+
+/** SQLite limita los parámetros por sentencia, así que se inserta por tandas. */
+function* chunks<T>(rows: T[], size = 500): Generator<T[]> {
+  for (let i = 0; i < rows.length; i += size) yield rows.slice(i, i + size);
 }
 
 function parseJson(text: string): unknown {

@@ -1,0 +1,70 @@
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { parseBackup, toJson } from '@/domain/backup';
+import { addDays } from '@/domain/day';
+
+import { openTestRepository } from '../helpers/database';
+import { draft } from '../helpers/habits';
+
+const TODAY = '2026-12-24';
+
+async function populated() {
+  const { repository } = await openTestRepository();
+  const daily = repository.createHabit(draft(), TODAY);
+  const days = repository.createHabit(draft({ name: 'Correr', scheduleType: 'days', scheduleDays: [1, 5] }), TODAY);
+  // Más filas de las que caben en una sola inserción.
+  for (let i = 0; i < 700; i++) repository.toggleMark(daily, addDays(TODAY, -i));
+  repository.toggleMark(days, TODAY);
+  repository.archiveHabit(days, TODAY);
+  repository.updateSettings({ theme: 'light', firstWeekday: 0, nightTime: '21:30' });
+  return repository;
+}
+
+it('exportar, reinstalar e importar deja exactamente los mismos datos', async () => {
+  const original = await populated();
+  const file = toJson(original.exportData(), new Date());
+
+  const { repository: fresh } = await openTestRepository();
+  fresh.createHabit(draft({ name: 'Se sustituye' }), TODAY);
+  fresh.importData(parseBackup(file));
+
+  expect(fresh.exportData()).toEqual(original.exportData());
+  expect(fresh.streaks(TODAY)).toEqual(original.streaks(TODAY));
+  // Y se puede seguir trabajando: el siguiente hábito no choca con los importados.
+  const id = fresh.createHabit(draft({ name: 'Nuevo' }), TODAY);
+  expect(fresh.habit(id)).toMatchObject({ name: 'Nuevo', sortOrder: 3 });
+});
+
+it('si la importación falla a medias no se pierde nada', async () => {
+  const repository = await populated();
+  const before = repository.exportData();
+  const broken = { ...before, entries: [...before.entries, { habitId: 999, day: TODAY, value: 1, note: null }] };
+
+  expect(() => repository.importData(broken)).toThrow();
+  expect(repository.exportData()).toEqual(before);
+});
+
+it('una copia vacía es válida', async () => {
+  const repository = await populated();
+  const { repository: empty } = await openTestRepository();
+  repository.importData(parseBackup(toJson(empty.exportData(), new Date())));
+  expect(repository.exportData()).toEqual(empty.exportData());
+});
+
+it('checkpoint vacía el WAL en el archivo principal', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'nano-habit-'));
+  const file = join(directory, 'test.db');
+  const { repository, client } = await openTestRepository(file);
+  try {
+    client.pragma('journal_mode = WAL');
+    repository.createHabit(draft(), TODAY);
+    expect(statSync(`${file}-wal`).size).toBeGreaterThan(0);
+    repository.checkpoint();
+    expect(statSync(`${file}-wal`).size).toBe(0);
+  } finally {
+    client.close();
+    rmSync(directory, { recursive: true });
+  }
+});

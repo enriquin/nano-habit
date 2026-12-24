@@ -5,9 +5,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { openRepository } from '@/data/client';
-import { RepositoryContext, useQuery } from '@/data/hooks';
+import { RepositoryContext, useQuery, useRepository } from '@/data/hooks';
 import type { Repository } from '@/data/repository';
 import { useReminderSync } from '@/platform/useReminders';
 import { useTheme } from '@/ui/theme';
@@ -44,7 +45,19 @@ export default function RootLayout() {
 
 export { ErrorBoundary } from 'expo-router';
 
+/** Deja la base de datos lista para la copia del sistema cada vez que la app pasa a segundo plano. */
+function useCheckpoint() {
+  const repository = useRepository();
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') repository.checkpoint();
+    });
+    return () => subscription.remove();
+  }, [repository]);
+}
+
 function Navigation() {
+  useCheckpoint();
   useReminderSync();
   const { theme } = useQuery((repository) => repository.settings());
   return (

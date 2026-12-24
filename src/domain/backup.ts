@@ -1,0 +1,106 @@
+import { isValidDay, type Day } from './day';
+import { isValidName, isValidSchedule, type Habit } from './habit';
+import { parseSettings, type Settings } from './settings';
+
+export type Entry = { habitId: number; day: Day; value: number; note: string | null };
+
+export type BackupData = { habits: Habit[]; entries: Entry[]; settings: Settings };
+
+const APP = 'nano-habit';
+export const BACKUP_VERSION = 1;
+
+export const toJson = (data: BackupData, exportedAt: Date): string =>
+  JSON.stringify({ app: APP, version: BACKUP_VERSION, exportedAt: exportedAt.toISOString(), ...data }, null, 2);
+
+/**
+ * Una fila por marca, para abrirla en una hoja de cálculo. Usa punto y coma y BOM porque es lo
+ * que Excel en español reconoce al hacer doble clic. No sirve para importar: pierde la frecuencia.
+ */
+export function toCsv({ habits, entries }: Pick<BackupData, 'habits' | 'entries'>): string {
+  const names = new Map(habits.map(({ id, name }) => [id, name]));
+  const rows = [...entries]
+    .sort((a, b) => a.day.localeCompare(b.day) || a.habitId - b.habitId)
+    .map(({ habitId, day, value, note }) => [day, names.get(habitId) ?? '', String(value).replace('.', ','), note ?? '']);
+  return `\uFEFF${[['Fecha', 'Hábito', 'Valor', 'Nota'], ...rows].map((row) => row.map(csvField).join(';')).join('\r\n')}\r\n`;
+}
+
+const csvField = (text: string) => (/[";\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+
+export class BackupError extends Error {}
+
+/** Valida un archivo exportado. Lanza `BackupError` con un mensaje para el usuario. */
+export function parseBackup(text: string): BackupData {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new BackupError('El archivo no es un JSON válido.');
+  }
+  if (!isRecord(raw) || raw.app !== APP || typeof raw.version !== 'number') {
+    throw new BackupError('El archivo no es una copia de Nano Habit.');
+  }
+  if (raw.version > BACKUP_VERSION) {
+    throw new BackupError('La copia es de una versión más reciente de la app. Actualízala e inténtalo de nuevo.');
+  }
+  if (!Array.isArray(raw.habits) || !Array.isArray(raw.entries)) throw new BackupError('La copia está incompleta.');
+
+  const habits = raw.habits.map(parseHabit);
+  const ids = new Set(habits.map(({ id }) => id));
+  if (ids.size !== habits.length) throw new BackupError('La copia tiene hábitos repetidos.');
+
+  const seen = new Set<string>();
+  const entries = raw.entries.map((item): Entry => {
+    const entry = parseEntry(item);
+    const key = `${entry.habitId} ${entry.day}`;
+    if (!ids.has(entry.habitId) || seen.has(key)) throw new BackupError('La copia tiene marcas repetidas o sin hábito.');
+    seen.add(key);
+    return entry;
+  });
+
+  return { habits, entries, settings: parseSettings(isRecord(raw.settings) ? raw.settings : {}) };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
+
+function parseHabit(raw: unknown): Habit {
+  if (isRecord(raw)) {
+    const { id, name, icon, color, scheduleType, scheduleDays, timesPerWeek, sortOrder, createdAt, archivedAt } = raw;
+    if (
+      isId(id) &&
+      typeof name === 'string' &&
+      isValidName(name) &&
+      typeof icon === 'string' &&
+      typeof color === 'string' &&
+      /^#[0-9a-f]{6}$/i.test(color) &&
+      (scheduleType === 'daily' || scheduleType === 'days' || scheduleType === 'weekly') &&
+      Array.isArray(scheduleDays) &&
+      scheduleDays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
+      new Set(scheduleDays).size === scheduleDays.length &&
+      Number.isInteger(timesPerWeek) &&
+      Number.isInteger(sortOrder) &&
+      isValidDay(createdAt) &&
+      (archivedAt === null || isValidDay(archivedAt))
+    ) {
+      const habit: Habit = {
+        id, name, icon, color, scheduleType, scheduleDays, createdAt, archivedAt,
+        timesPerWeek: timesPerWeek as number,
+        sortOrder: sortOrder as number,
+      };
+      if (isValidSchedule(habit)) return habit;
+    }
+  }
+  throw new BackupError('La copia tiene un hábito con datos no válidos.');
+}
+
+function parseEntry(raw: unknown): Entry {
+  if (isRecord(raw)) {
+    const { habitId, day, value, note = null } = raw;
+    if (isId(habitId) && isValidDay(day) && Number.isFinite(value) && (note === null || typeof note === 'string')) {
+      return { habitId, day, value: value as number, note };
+    }
+  }
+  throw new BackupError('La copia tiene una marca con datos no válidos.');
+}
