@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { dayOfMonth, weekdayNames, weekdayOf, type Day } from '@/domain/day';
 
@@ -22,6 +24,16 @@ export function DayCell({ habitName, color, day, today, marked, scheduled, onTog
   const disabled = !marked && (future || !scheduled);
   const status = marked ? 'hecho' : future ? 'día futuro' : scheduled ? 'pendiente' : 'no toca';
 
+  // Reanimated se salta la animación si el sistema pide reducir el movimiento.
+  const filled = useSharedValue(marked ? 1 : 0);
+  useEffect(() => {
+    filled.set(withTiming(marked ? 1 : 0, { duration: 160 }));
+  }, [filled, marked]);
+  const fill = useAnimatedStyle(() => ({
+    opacity: filled.get(),
+    transform: [{ scale: 0.6 + 0.4 * filled.get() }],
+  }));
+
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -31,10 +43,11 @@ export function DayCell({ habitName, color, day, today, marked, scheduled, onTog
       onPress={onToggle}
       style={[
         styles.cell,
-        { backgroundColor: marked ? color : disabled ? 'transparent' : colors.surfaceRaised },
+        { backgroundColor: disabled ? 'transparent' : colors.surfaceRaised },
         disabled && { borderWidth: 1, borderStyle: 'dashed', borderColor: scheduled ? colors.border : 'transparent' },
-        !disabled && day === today && { borderWidth: 2, borderColor: inkFor(color, scheme) },
+        !marked && !disabled && day === today && { borderWidth: 2, borderColor: inkFor(color, scheme) },
       ]}>
+      <Animated.View style={[styles.fill, { backgroundColor: color }, fill]} />
       <Text variant="strong" color={marked ? 'onAccent' : disabled ? 'textDisabled' : 'text'} style={styles.number}>
         {dayOfMonth(day)}
       </Text>
@@ -43,6 +56,7 @@ export function DayCell({ habitName, color, day, today, marked, scheduled, onTog
 }
 
 const styles = StyleSheet.create({
-  cell: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  fill: { position: 'absolute', inset: 0, borderRadius: 12 },
   number: { fontSize: 14 },
 });

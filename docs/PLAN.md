@@ -161,6 +161,16 @@ Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
 | 4 | Ajustes, exportar/importar, backup | Los datos sobreviven a reinstalar y restaurar en ambas plataformas |
 | 5 | Pulido: animaciones, hápticos, accesibilidad, iconos y splash | Lista para TestFlight y prueba interna de Google Play |
 
+**Estado:** las cinco fases están implementadas y cubiertas por tests. Falta comprobar en
+dispositivos reales lo que un test no puede demostrar:
+
+- La app arranca en iOS y Android con una development build (fase 0).
+- Los dos avisos llegan a su hora y el de la noche se cancela al marcar (fase 3). Probar también
+  tras reiniciar el móvil.
+- Los datos vuelven al desinstalar y reinstalar (fase 4). En Android se puede forzar la copia con
+  `adb shell bmgr backupnow com.enriquin.nanohabit`.
+- Lectura con VoiceOver y TalkBack, y texto del sistema al tamaño máximo (fase 5).
+
 ## 9. Widget (pospuesto)
 
 - **iOS**: WidgetKit con SwiftUI mediante un config plugin; datos compartidos por App Group.

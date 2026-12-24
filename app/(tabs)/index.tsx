@@ -6,6 +6,7 @@ import { formatLongDay, weekdayLetters, weekdayOf, weekOf } from '@/domain/day';
 import { daysOf, describeSchedule, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
+import { tapFeedback } from '@/platform/haptics';
 import { useReminderPermission } from '@/platform/useReminders';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -86,7 +87,10 @@ export default function TodayScreen() {
               markedDays={daysOf(marks, habit.id)}
               schedule={describeSchedule(habit, firstWeekday)}
               streak={describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType)}
-              onToggle={(day) => repository.toggleMark(habit.id, day)}
+              onToggle={(day) => {
+                repository.toggleMark(habit.id, day);
+                tapFeedback();
+              }}
               onEdit={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
             />
           ))}
