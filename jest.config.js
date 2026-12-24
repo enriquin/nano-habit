@@ -1,3 +1,6 @@
+// Zona con cambio de hora, para que los tests lo cubran en cualquier máquina.
+process.env.TZ = 'Europe/Madrid';
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',

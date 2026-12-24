@@ -78,6 +78,14 @@ it('sin hábitos activos no avisa', () => {
   expect(plan({ habits: [habit({ archivedAt: '2026-12-20' })] })).toEqual([]);
 });
 
+it('mantiene la hora local cuando cambia la hora', () => {
+  expect(new Date(2026, 2, 28).getTimezoneOffset()).not.toBe(new Date(2026, 2, 30).getTimezoneOffset());
+  const lines = plan({ habits: [habit({ createdAt: '2026-03-01' })], now: new Date(2026, 2, 27, 0) });
+  expect(lines.slice(0, 8).map((line) => line.slice(0, 11))).toEqual([
+    '03-27 09:00', '03-27 22:00', '03-28 09:00', '03-28 22:00', '03-29 09:00', '03-29 22:00', '03-30 09:00', '03-30 22:00',
+  ]);
+});
+
 it('nunca supera los 28 avisos', () => {
   const habits = [habit({ createdAt: '2026-01-01' })];
   expect(plan({ habits, now: at(0) })).toHaveLength(REMINDER_DAYS * 2);
