@@ -96,6 +96,24 @@ Console. Antes del primero hay que:
 
 La versión visible (`1.0.0`) se cambia en `app.json`. La clave de firma la guarda Expo.
 
+### Compilar en tu ordenador
+
+Sin gastar compilaciones de los servidores de Expo ni esperar cola. Funciona en Ubuntu; en Windows,
+dentro de WSL, que Expo permite pero no prueba oficialmente. Reserva 16 GB de memoria para Ubuntu y
+unos 20 GB de disco. Desde la carpeta del proyecto, en Ubuntu:
+
+```bash
+bash scripts/ubuntu/preparar.sh           # una vez: Node, JDK, SDK de Android y EAS CLI
+bash scripts/ubuntu/compilar.sh login     # una vez: sesión de Expo
+bash scripts/ubuntu/compilar.sh           # AAB para Google Play
+bash scripts/ubuntu/compilar.sh preview   # APK para probar
+```
+
+El resultado queda en `builds/`, que no se sube a Git, firmado con la misma clave que en EAS. En un
+Ryzen 9 5950X, el APK tarda unos 15 minutos y el AAB, 25. Casi agota la memoria: cierra antes los
+programas pesados. Si aun así falla, usa menos hilos, por ejemplo `THREADS=2 bash scripts/ubuntu/compilar.sh`. Las herramientas se instalan en
+`~/nano-build`; para quitarlas, borra esa carpeta.
+
 <details>
 <summary><b>Estructura del proyecto</b></summary>
 
@@ -107,6 +125,7 @@ La versión visible (`1.0.0`) se cambia en `app.json`. La clave de firma la guar
 | `src/platform/` | Notificaciones, archivos y vibración |
 | `src/ui/` | Componentes y tema |
 | `plugins/` | Reglas de copia de seguridad de Android |
+| `scripts/ubuntu/` | Compilación de Android en tu ordenador |
 | `tests/` | Unitarios e integración (con SQLite de verdad) |
 
 </details>
@@ -123,7 +142,7 @@ Si cambias `src/data/schema.ts`, genera la migración con `npm run db:generate`.
 | Avisos | `expo-notifications` (notificaciones locales) |
 | UI | Reanimated, Gesture Handler, Skia, `expo-haptics` |
 | Tests | Jest, Testing Library y SQLite real con `better-sqlite3` |
-| Builds | EAS Build |
+| Builds | EAS Build, en sus servidores o en local |
 
 ## 🗺️ Más adelante
 

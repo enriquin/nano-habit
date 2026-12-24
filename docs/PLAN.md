@@ -184,6 +184,17 @@ dispositivos reales lo que un test no puede demostrar:
   `adb shell bmgr backupnow com.intnovaction.nanohabit`.
 - Lectura con VoiceOver y TalkBack, y texto del sistema al tamaño máximo (fase 5).
 
+### Tareas pendientes
+
+- [ ] **Auditar todas las librerías y simplificar lo que se pueda.** Para cada dependencia: dónde se
+  usa, si es imprescindible, si otra ya instalada hace lo mismo, y cuánto añade al tamaño de la app
+  y al tiempo de compilación. Empezar por las que compilan C++ (Skia, Reanimated y Worklets), que
+  son las que más alargan la compilación. Hecho cuando cada librería que quede tenga un motivo, los
+  tests pasen y se haya comparado el tamaño y el tiempo de compilación de antes y después.
+  - Primera candidata: Skia, que solo se usa para los cuadros de `src/ui/Heatmap.tsx`.
+  - Reanimated solo se usa directamente en `DayCell.tsx` y `ProgressBar.tsx`; falta ver si otra
+    librería lo necesita.
+
 ## 9. Widget (pospuesto)
 
 - **iOS**: WidgetKit con SwiftUI mediante un config plugin; datos compartidos por App Group.
