@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Nano Habit",
-    "slug": "nano-habit",
+    "slug": "nano-habits",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -60,6 +60,21 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "headers": {
+          "Cross-Origin-Embedder-Policy": "credentialless",
+          "Cross-Origin-Opener-Policy": "same-origin"
+        },
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "87ee902b-c53b-458c-a7af-4418728e7021"
+      }
+    },
+    "owner": "intnovaction"
   }
 }
