@@ -1,0 +1,1 @@
+ALTER TABLE `habit` RENAME COLUMN "times_per_week" TO "times_per_period";

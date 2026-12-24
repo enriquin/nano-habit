@@ -49,3 +49,26 @@ it('sin hábitos explica qué aparecerá', async () => {
   await renderApp(repository, '/stats');
   expect(screen.getByText('Aún no hay nada que contar')).toBeOnTheScreen();
 });
+
+it('la vista Grid muestra los días en filas y los hábitos en columnas', async () => {
+  const { repository } = await openTestRepository();
+  const reading = repository.createHabit(draft(), '2026-08-15');
+  const monthly = repository.createHabit(draft({ name: 'Voluntariado', scheduleType: 'monthly', timesPerPeriod: 1 }), '2026-08-15');
+  repository.toggleMark(reading, '2026-12-23');
+  repository.toggleMark(monthly, '2026-12-23');
+  repository.toggleMark(reading, '2026-12-24');
+
+  await renderApp(repository, '/stats');
+  expect(screen.getByText('Racha 1 · mejor 1 mes')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Grid' }));
+
+  expect(screen.getByLabelText('jueves 24: Lectura')).toBeOnTheScreen();
+  expect(screen.getByLabelText('miércoles 23: Lectura, Voluntariado')).toBeOnTheScreen();
+  expect(screen.getByLabelText('martes 22: nada marcado')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Cumplimiento: 67 %')).toBeNull();
+
+  expect(screen.queryByText('Octubre de 2026')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver más meses' }));
+  expect(screen.getByText('Agosto de 2026')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Ver más meses' })).toBeNull();
+});

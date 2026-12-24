@@ -49,6 +49,8 @@ export const diffDays = (from: Day, to: Day): number => Math.round((toUtc(to) - 
 
 export const weekdayOf = (day: Day): Weekday => new Date(toUtc(day)).getUTCDay();
 
+export const isWeekend = (day: Day): boolean => [0, 6].includes(weekdayOf(day));
+
 export const startOfWeek = (day: Day, firstWeekday: Weekday): Day =>
   addDays(day, -((weekdayOf(day) - firstWeekday + 7) % 7));
 
@@ -56,6 +58,15 @@ export const weekOf = (day: Day, firstWeekday: Weekday): Day[] => {
   const start = startOfWeek(day, firstWeekday);
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 };
+
+export const startOfMonth = (day: Day): Day => `${day.slice(0, 7)}-01`;
+
+/** Todos los días del mes de `day`. */
+export function monthOf(day: Day): Day[] {
+  const start = startOfMonth(day);
+  const length = diffDays(start, startOfMonth(addDays(start, 31)));
+  return Array.from({ length }, (_, i) => addDays(start, i));
+}
 
 /** Los siete días de la semana en el orden en que se muestran. */
 export const orderedWeekdays = (firstWeekday: Weekday): Weekday[] =>
@@ -67,8 +78,12 @@ const monthName = (day: Day) => monthNames[Number(day.slice(5, 7)) - 1];
 
 export const shortMonth = (day: Day): string => monthName(day).slice(0, 3);
 
+const capitalize = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}`;
+
+/** 'Diciembre de 2026' */
+export const formatMonth = (day: Day): string => `${capitalize(monthName(day))} de ${day.slice(0, 4)}`;
+
 /** 'Jueves, 24 de diciembre' */
 export function formatLongDay(day: Day): string {
-  const weekday = weekdayNames[weekdayOf(day)];
-  return `${weekday[0].toUpperCase()}${weekday.slice(1)}, ${dayOfMonth(day)} de ${monthName(day)}`;
+  return `${capitalize(weekdayNames[weekdayOf(day)])}, ${dayOfMonth(day)} de ${monthName(day)}`;
 }

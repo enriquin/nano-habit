@@ -7,7 +7,7 @@ export const draft = (changes: Partial<HabitDraft> = {}): HabitDraft => ({
   color: '#C6F24E',
   scheduleType: 'daily',
   scheduleDays: [],
-  timesPerWeek: 3,
+  timesPerPeriod: 3,
   ...changes,
 });
 

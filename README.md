@@ -18,7 +18,7 @@ Para iOS y Android, sin cuentas y sin servidor.
 
 <img src="docs/images/hoy.webp" alt="Pantalla Hoy: cuatro hábitos con la semana en celdas de colores" width="31%">
 <img src="docs/images/estadisticas.webp" alt="Estadísticas: rachas, cumplimiento, mapa de calor y porcentaje por hábito" width="31%">
-<img src="docs/images/nuevo.webp" alt="Nuevo hábito: nombre, icono y color" width="31%">
+<img src="docs/images/grid.webp" alt="Vista Grid: los días en filas y los hábitos en columnas, con las marcas de cada uno" width="31%">
 
 </div>
 
@@ -32,9 +32,9 @@ Para iOS y Android, sin cuentas y sin servidor.
 |---|---|
 | ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. |
 | 🔥 **Rachas justas** | Los días que no tocan no rompen la racha, y hoy tampoco hasta que termina. |
-| 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, tu mejor día y el detalle de cada hábito. |
+| 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, el detalle de cada hábito y una tabla con todo tu histórico. |
 | 🔔 **Avisos con criterio** | Por la noche, solo si no has marcado nada. Por la mañana, cuántos días llevas sin marcar. |
-| 🗓️ **A tu ritmo** | Todos los días, días concretos o varias veces por semana. |
+| 🗓️ **A tu ritmo** | Diario, días concretos, semanal o mensual. La racha cuenta días, semanas o meses. |
 | 🔒 **Tus datos son tuyos** | Se guardan en el móvil. Exporta a JSON o CSV e importa tu copia cuando quieras. |
 
 ## 📱 Pantallas

@@ -14,13 +14,13 @@ export default function EditHabitScreen() {
 
   if (!habit) return <Redirect href="/" />;
 
-  const { name, icon, color, scheduleType, scheduleDays, timesPerWeek } = habit;
+  const { name, icon, color, scheduleType, scheduleDays, timesPerPeriod } = habit;
   return (
     <HabitWizard
       title="Editar hábito"
       heading="¿Qué quieres cambiar?"
       submitLabel="Guardar cambios"
-      initial={{ name, icon, color, scheduleType, scheduleDays, timesPerWeek }}
+      initial={{ name, icon, color, scheduleType, scheduleDays, timesPerPeriod }}
       firstWeekday={firstWeekday}
       onCancel={() => router.dismissTo('/')}
       onSubmit={(draft) => {

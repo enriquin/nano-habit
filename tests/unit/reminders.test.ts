@@ -62,8 +62,15 @@ it('los días en que no toca nada ni avisan ni cuentan', () => {
 });
 
 it('un hábito semanal ya cumplido no avisa hasta la semana siguiente', () => {
-  const habits = [habit({ scheduleType: 'weekly', timesPerWeek: 2 })];
+  const habits = [habit({ scheduleType: 'weekly', timesPerPeriod: 2 })];
   expect(plan({ habits, marks: marksOf({ 1: ['2026-12-21', '2026-12-22'] }) })[0]).toBe('12-28 22:00 Hoy te falta marcar');
+});
+
+it('un hábito mensual no da avisos hasta que se acerca el fin de mes', () => {
+  const habits = [habit({ scheduleType: 'monthly', timesPerPeriod: 1 })];
+  expect(plan({ habits })[0]).toBe('12-25 22:00 Hoy te falta marcar');
+  expect(plan({ habits, now: new Date(2026, 11, 5) })).toEqual([]);
+  expect(plan({ habits, marks: marksOf({ 1: ['2026-12-10'] }) })).toEqual([]);
 });
 
 it('respeta los ajustes', () => {

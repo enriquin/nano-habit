@@ -42,7 +42,7 @@ describe('días concretos (L, X, V)', () => {
 });
 
 describe('semanal (2 veces)', () => {
-  const weekly = habit({ scheduleType: 'weekly', timesPerWeek: 2 });
+  const weekly = habit({ scheduleType: 'weekly', timesPerPeriod: 2 });
 
   it('cuenta semanas completas y no rompe por la semana en curso', () => {
     const days = ['2026-12-07', '2026-12-09', '2026-12-14', '2026-12-20'];
@@ -62,6 +62,25 @@ describe('semanal (2 veces)', () => {
   });
 });
 
+describe('mensual (2 veces)', () => {
+  const monthly = habit({ scheduleType: 'monthly', timesPerPeriod: 2 });
+
+  it('cuenta meses que llegan al mínimo y no rompe por el mes en curso', () => {
+    const days = ['2026-10-01', '2026-10-31', '2026-11-05', '2026-11-06', '2026-11-30'];
+    expect(streak(monthly, days)).toEqual({ current: 2, best: 2 });
+    expect(streak(monthly, [...days, '2026-12-01', '2026-12-24'])).toEqual({ current: 3, best: 3 });
+  });
+
+  it('un mes que se queda corto la rompe', () => {
+    expect(streak(monthly, ['2026-09-01', '2026-09-02', '2026-10-31', '2026-11-01', '2026-11-02'])).toEqual({ current: 1, best: 1 });
+  });
+
+  it('cruza el fin de año y febrero', () => {
+    const days = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-31', '2027-02-27', '2027-02-28'];
+    expect(streak(monthly, days, '2027-03-01')).toEqual({ current: 3, best: 3 });
+  });
+});
+
 describe('racha general', () => {
   it('vale cualquier hábito', () => {
     const habits = [habit({ id: 1 }), habit({ id: 2 })];
@@ -77,10 +96,18 @@ describe('racha general', () => {
 
   it('con un hábito semanal solo rompe cuando la semana ya no se puede cumplir', () => {
     const marks = marksOf({ 1: ['2026-12-21'] });
-    const times = (timesPerWeek: number) => [habit({ scheduleType: 'weekly', timesPerWeek })];
+    const times = (timesPerPeriod: number) => [habit({ scheduleType: 'weekly', timesPerPeriod })];
     // El jueves quedan cuatro días: con la marca del lunes se llega a 5, pero no a 6.
     expect(overallStreak(times(5), marks, TODAY, 1).current).toBe(1);
     expect(overallStreak(times(6), marks, TODAY, 1).current).toBe(0);
+  });
+
+  it('un hábito mensual sin cumplir no la rompe mientras quepa en el mes', () => {
+    const habits = [habit({ id: 1, scheduleType: 'monthly', timesPerPeriod: 1, createdAt: '2026-11-01' })];
+    expect(overallStreak(habits, marksOf({ 1: ['2026-12-01', '2026-12-20'] }), TODAY, 1).current).toBe(2);
+    // Noviembre se quedó en 1 de 2: sus días vacíos sí la rompen.
+    const twice = [{ ...habits[0], timesPerPeriod: 2 }];
+    expect(overallStreak(twice, marksOf({ 1: ['2026-11-10', '2026-12-20'] }), TODAY, 1).current).toBe(1);
   });
 
   it('archivar un hábito conserva su histórico y deja de exigirlo', () => {
@@ -93,4 +120,6 @@ it('se describe en singular y plural', () => {
   expect(describeStreak({ current: 1, best: 1 }, 'daily')).toBe('Racha 1 día');
   expect(describeStreak({ current: 0, best: 1 }, 'days')).toBe('Racha 0 días');
   expect(describeStreak({ current: 1, best: 1 }, 'weekly')).toBe('Racha 1 semana');
+  expect(describeStreak({ current: 1, best: 1 }, 'monthly')).toBe('Racha 1 mes');
+  expect(describeStreak({ current: 2, best: 2 }, 'monthly')).toBe('Racha 2 meses');
 });

@@ -1,5 +1,6 @@
 import {
   addDays, atTime, diffDays, formatLongDay, isValidDay, orderedWeekdays, startOfWeek, toDay, weekdayOf, weekOf,
+  formatMonth, isWeekend, monthOf,
 } from '@/domain/day';
 
 describe('toDay', () => {
@@ -35,6 +36,24 @@ describe('aritmética de días', () => {
     expect(new Set(days).size).toBe(366);
     expect(days.at(-1)).toBe('2027-01-01');
     days.forEach((day) => expect(toDay(atTime(day, '09:00'))).toBe(day));
+  });
+});
+
+it('reconoce el fin de semana', () => {
+  const days = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'];
+  expect(days.map(isWeekend)).toEqual([false, true, true, false]);
+});
+
+describe('meses', () => {
+  it.each([['2026-12-24', 31], ['2027-02-28', 28], ['2028-02-10', 29], ['2026-11-30', 30]])('%s está en un mes de %i días', (day, length) => {
+    const days = monthOf(day);
+    expect(days).toHaveLength(length);
+    expect(days[0]).toBe(`${day.slice(0, 7)}-01`);
+    expect(days[length - 1]).toBe(`${day.slice(0, 7)}-${length}`);
+  });
+
+  it('se escribe con el año', () => {
+    expect(formatMonth('2026-12-24')).toBe('Diciembre de 2026');
   });
 });
 

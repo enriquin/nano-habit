@@ -23,9 +23,11 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed))('las rachas en SQL coinci
     draft({ scheduleType: 'daily' }),
     draft({ scheduleType: 'days', scheduleDays: [1, 3, 5] }),
     draft({ scheduleType: 'days', scheduleDays: [0, 6] }),
-    draft({ scheduleType: 'weekly', timesPerWeek: 1 }),
-    draft({ scheduleType: 'weekly', timesPerWeek: 3 }),
-    draft({ scheduleType: 'weekly', timesPerWeek: 6 }),
+    draft({ scheduleType: 'weekly', timesPerPeriod: 1 }),
+    draft({ scheduleType: 'weekly', timesPerPeriod: 3 }),
+    draft({ scheduleType: 'weekly', timesPerPeriod: 6 }),
+    draft({ scheduleType: 'monthly', timesPerPeriod: 1 }),
+    draft({ scheduleType: 'monthly', timesPerPeriod: 20 }),
   ].map((habitDraft) => repository.createHabit(habitDraft, START));
   repository.updateSettings({ firstWeekday: Math.floor(next() * 7) });
 
@@ -38,7 +40,7 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed))('las rachas en SQL coinci
   const { firstWeekday } = repository.settings();
   const marks = repository.marks();
   // También con marcas posteriores a `today`, como si se hubiera atrasado el reloj.
-  for (const offset of [0, 40, 97, 128, 129, 130, 131, 140]) {
+  for (const offset of [0, 29, 30, 40, 97, 121, 122, 128, 129, 130, 131, 140]) {
     const today = addDays(START, offset);
     const streaks = repository.streaks(today);
     for (const habit of repository.activeHabits()) {

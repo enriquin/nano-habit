@@ -1,13 +1,13 @@
-import { addDays, startOfWeek, weekOf, type Day, type Weekday } from './day';
-import { activeDays, countInWeek, daysOf, isScheduled, type Habit, type Marks } from './habit';
+import { addDays, type Day, type Weekday } from './day';
+import { activeDays, countIn, daysOf, isPeriodic, isScheduled, periodOf, type Habit, type Marks, type PeriodType } from './habit';
 
 /**
  * Definición de racha:
  *
  * - Hábito diario o de días concretos: días previstos seguidos con marca. Los días que no tocan
  *   ni suman ni rompen.
- * - Hábito semanal: semanas seguidas que llegan a su número de veces.
- * - Lo que aún se puede cumplir (hoy, o la semana en curso) nunca rompe la racha.
+ * - Hábito semanal o mensual: semanas o meses seguidos que llegan a su mínimo de veces.
+ * - Lo que aún se puede cumplir (hoy, o la semana o el mes en curso) nunca rompe la racha.
  */
 export type Streak = { current: number; best: number };
 
@@ -36,11 +36,10 @@ export function habitStreak(habit: Habit, marks: Marks, today: Day, firstWeekday
   if (!start || start > today) return NO_STREAK;
 
   const results: boolean[] = [];
-  if (habit.scheduleType === 'weekly') {
-    const thisWeek = startOfWeek(today, firstWeekday);
-    for (let week = startOfWeek(start, firstWeekday); week <= thisWeek; week = addDays(week, 7)) {
-      const done = countInWeek(habit, marks, week, firstWeekday) >= habit.timesPerWeek;
-      if (done || week < thisWeek) results.push(done);
+  if (isPeriodic(habit.scheduleType)) {
+    for (const period of periodsBetween(habit.scheduleType, start, today, firstWeekday)) {
+      const done = countIn(period, habit, marks) >= habit.timesPerPeriod;
+      if (done || !period.includes(today)) results.push(done);
     }
   } else {
     for (let day = start; day <= today; day = addDays(day, 1)) {
@@ -51,14 +50,23 @@ export function habitStreak(habit: Habit, marks: Marks, today: Day, firstWeekday
   return longestRun(results);
 }
 
-/** Veces que la semana exige a un hábito semanal, contando solo los días en que existía. */
-export function weeklyTarget(habit: Habit, week: Day[], isActive: (day: Day) => boolean): number {
-  return Math.min(habit.timesPerWeek, week.filter(isActive).length);
+/** Semanas o meses que contienen algún día entre `from` y `to`, en orden. */
+export function* periodsBetween(type: PeriodType, from: Day, to: Day, firstWeekday: Weekday): Generator<Day[]> {
+  let period = periodOf(type, from, firstWeekday);
+  while (period[0] <= to) {
+    yield period;
+    period = periodOf(type, addDays(period[period.length - 1], 1), firstWeekday);
+  }
+}
+
+/** Veces que el periodo exige al hábito, contando solo los días en que existía. */
+export function periodTarget(habit: Habit, period: Day[], isActive: (day: Day) => boolean): number {
+  return Math.min(habit.timesPerPeriod, period.filter(isActive).length);
 }
 
 /**
  * Racha general: días seguidos con al menos una marca de cualquier hábito. Un día sin marcas solo
- * la rompe si incumplió algo: tocaba un hábito, o la semana de uno semanal ya no puede cumplirse.
+ * la rompe si incumplió algo: tocaba un hábito, o la semana o el mes de uno periódico ya no puede cumplirse.
  */
 export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWeekday: Weekday): Streak {
   const marked = new Set<Day>();
@@ -68,13 +76,14 @@ export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWe
 
   const failsOn = habits.map((habit) => {
     const isActive = activeDays(habit, marks);
-    if (habit.scheduleType !== 'weekly') return (day: Day) => isActive(day) && isScheduled(habit, day);
+    const type = habit.scheduleType;
+    if (!isPeriodic(type)) return (day: Day) => isActive(day) && isScheduled(habit, day);
     const days = daysOf(marks, habit.id);
     return (day: Day) => {
       if (!isActive(day)) return false;
-      const week = weekOf(day, firstWeekday);
-      const reachable = week.filter((d) => days.has(d) || (d >= today && isActive(d))).length;
-      return reachable < weeklyTarget(habit, week, isActive);
+      const period = periodOf(type, day, firstWeekday);
+      const reachable = period.filter((d) => days.has(d) || (d >= today && isActive(d))).length;
+      return reachable < periodTarget(habit, period, isActive);
     };
   });
 
@@ -87,6 +96,10 @@ export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWe
 }
 
 export function describeStreak({ current }: Streak, scheduleType: Habit['scheduleType']): string {
-  const [one, many] = scheduleType === 'weekly' ? ['semana', 'semanas'] : ['día', 'días'];
-  return `Racha ${current} ${current === 1 ? one : many}`;
+  return `Racha ${current} ${streakUnit(current, scheduleType)}`;
+}
+
+export function streakUnit(count: number, scheduleType: Habit['scheduleType']): string {
+  const units = { daily: ['día', 'días'], days: ['día', 'días'], weekly: ['semana', 'semanas'], monthly: ['mes', 'meses'] };
+  return units[scheduleType][count === 1 ? 0 : 1];
 }

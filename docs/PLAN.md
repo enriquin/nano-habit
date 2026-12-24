@@ -67,7 +67,7 @@ docs/
 ## 4. Modelo de datos
 
 ```
-Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_week,
+Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_period,
          sort_order, created_at, archived_at)
 Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note)   -- UNIQUE(habit_id, day)
 Setting (key, value)
@@ -76,8 +76,9 @@ Setting (key, value)
 - **Fecha local, no timestamp**: `day` se guarda como fecha local en texto. Con timestamps UTC,
   un viaje o un cambio de hora mueve las marcas de día.
 - **Archivar, no borrar**: `archived_at` conserva el histórico para las estadísticas.
-- **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`)
-  y `weekly` (N veces por semana, en `times_per_week`).
+- **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`),
+  `weekly` y `monthly` (un mínimo de veces por semana o por mes, en `times_per_period`). Siempre se
+  registra igual, marcando el día; la periodicidad solo cambia cómo se calcula.
 - **Estadísticas en SQL**: las rachas son un problema de *gaps and islands* y se resuelven con
   window functions (`ROW_NUMBER`), que SQLite soporta. `domain/streaks` contiene la definición de
   referencia y un test comprueba con datos aleatorios que el SQL da lo mismo.
@@ -141,7 +142,8 @@ Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXS
 1. **Hoy**: una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
    progreso del día y una tarjeta que anticipa el aviso de las 22:00.
 2. **Estadísticas**: racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
-   porcentaje por hábito.
+   porcentaje por hábito. La vista Grid es una tabla de solo lectura con días en filas y hábitos en
+   columnas.
 3. **Nuevo hábito** (wizard de 2 pasos):
    - Paso 1: nombre con sugerencias, icono y color.
    - Paso 2: frecuencia y resumen.
@@ -188,12 +190,14 @@ cambiar una regla no afecta a las pantallas.
 | Decisión | Regla implementada |
 |---|---|
 | Tipo de hábito | Solo sí/no (`value` queda en el esquema por si se amplía) |
-| Frecuencia | Diaria, días concretos y N veces por semana (de 1 a 6) |
+| Periodicidad | Diaria, días concretos, semanal (mínimo de 1 a 6 veces) y mensual (mínimo de 1 a 20) |
 | Racha, hábito diario o de días concretos | Días previstos seguidos con marca; los días que no tocan ni suman ni rompen |
-| Racha, hábito semanal | Semanas seguidas que llegan a N. La semana empieza en el día elegido en Ajustes |
+| Racha, hábito semanal | Semanas seguidas que llegan al mínimo. La semana empieza en el día elegido en Ajustes |
+| Racha, hábito mensual | Meses naturales seguidos que llegan al mínimo |
 | Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |
-| Lo que aún se puede cumplir | Hoy y la semana en curso nunca rompen una racha ni bajan el cumplimiento |
-| Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito |
+| Lo que aún se puede cumplir | Hoy, la semana y el mes en curso nunca rompen una racha ni bajan el cumplimiento |
+| Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito. Los mensuales cuentan los meses completos que tocan ese periodo |
+| Cuándo se pide un hábito mensual | Entra en "Te falta" y en los avisos solo al acercarse fin de mes: la última semana si falta una vez, antes si faltan más |
 | Aviso de las 9:00 | Desde el primer día sin marcar |
 | "Sin marcar" | Ningún hábito marcado ese día |
 | Tema | Opción Sistema / Claro / Oscuro en Ajustes |

@@ -5,10 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { orderedWeekdays, weekdayLetters, weekdayNames, type Weekday } from '@/domain/day';
 import {
   describeSchedule,
+  isPeriodic,
   isValidName,
   isValidSchedule,
   MAX_NAME_LENGTH,
-  MAX_TIMES_PER_WEEK,
+  MAX_TIMES,
   type HabitDraft,
   type ScheduleType,
 } from '@/domain/habit';
@@ -174,14 +175,15 @@ function IdentityStep({ draft, update, heading }: StepProps & { heading: string 
 }
 
 const scheduleOptions: { type: ScheduleType; title: string; detail: string }[] = [
-  { type: 'daily', title: 'Todos los días', detail: 'La racha se rompe si fallas un día' },
+  { type: 'daily', title: 'Diario', detail: 'Todos los días. La racha cuenta días' },
   { type: 'days', title: 'Días concretos', detail: 'Solo cuentan los días que elijas' },
-  { type: 'weekly', title: 'Varias veces por semana', detail: 'Tú decides qué días, sin fijarlos' },
+  { type: 'weekly', title: 'Semanal', detail: 'Mínimo por semana. La racha cuenta semanas' },
+  { type: 'monthly', title: 'Mensual', detail: 'Mínimo al mes. La racha cuenta meses' },
 ];
 
 function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekday: Weekday }) {
   const { colors } = useTheme();
-  const { scheduleType, scheduleDays, timesPerWeek } = draft;
+  const { scheduleType, scheduleDays, timesPerPeriod } = draft;
   return (
     <>
       <Text variant="heading">¿Con qué frecuencia?</Text>
@@ -194,7 +196,13 @@ function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekda
               accessibilityRole="radio"
               accessibilityLabel={`${title}. ${detail}`}
               accessibilityState={{ checked: selected }}
-              onPress={() => update({ scheduleType: type })}
+              onPress={() =>
+                update({
+                  scheduleType: type,
+                  // Un mínimo mensual alto no cabe en una semana.
+                  ...(isPeriodic(type) && { timesPerPeriod: Math.min(timesPerPeriod, MAX_TIMES[type]) }),
+                })
+              }
               style={[styles.option, { backgroundColor: colors.surface, borderColor: selected ? colors.accentText : 'transparent' }]}>
               <View
                 style={[styles.dot, selected ? { borderWidth: 6, borderColor: colors.accentText } : { borderColor: colors.textDisabled }]}
@@ -236,25 +244,25 @@ function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekda
           </View>
         </View>
       )}
-      {scheduleType === 'weekly' && (
+      {isPeriodic(scheduleType) && (
         <View style={styles.times}>
           <Text variant="label" color="textMuted" style={styles.fill}>
-            Veces por semana
+            {scheduleType === 'weekly' ? 'Mínimo de veces por semana' : 'Mínimo de veces al mes'}
           </Text>
           <StepButton
             label="Menos veces"
             symbol="−"
-            disabled={timesPerWeek <= 1}
-            onPress={() => update({ timesPerWeek: timesPerWeek - 1 })}
+            disabled={timesPerPeriod <= 1}
+            onPress={() => update({ timesPerPeriod: timesPerPeriod - 1 })}
           />
           <Text variant="figure" accessibilityLiveRegion="polite" style={styles.timesValue}>
-            {timesPerWeek}
+            {timesPerPeriod}
           </Text>
           <StepButton
             label="Más veces"
             symbol="+"
-            disabled={timesPerWeek >= MAX_TIMES_PER_WEEK}
-            onPress={() => update({ timesPerWeek: timesPerWeek + 1 })}
+            disabled={timesPerPeriod >= MAX_TIMES[scheduleType]}
+            onPress={() => update({ timesPerPeriod: timesPerPeriod + 1 })}
           />
         </View>
       )}

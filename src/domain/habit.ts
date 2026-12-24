@@ -1,6 +1,9 @@
-import { weekdayLetters, weekdayNames, weekdayOf, weekOf, orderedWeekdays, type Day, type Weekday } from './day';
+import { diffDays, monthOf, orderedWeekdays, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
 
-export type ScheduleType = 'daily' | 'days' | 'weekly';
+export type ScheduleType = 'daily' | 'days' | 'weekly' | 'monthly';
+
+/** Periodicidades que piden un mínimo de veces por periodo, sin fijar los días. */
+export type PeriodType = Extract<ScheduleType, 'weekly' | 'monthly'>;
 
 export type HabitDraft = {
   name: string;
@@ -9,8 +12,8 @@ export type HabitDraft = {
   scheduleType: ScheduleType;
   /** Días concretos; solo se usa con `scheduleType: 'days'`. */
   scheduleDays: Weekday[];
-  /** Veces por semana; solo se usa con `scheduleType: 'weekly'`. */
-  timesPerWeek: number;
+  /** Mínimo de veces por semana o por mes; solo se usa con `weekly` y `monthly`. */
+  timesPerPeriod: number;
 };
 
 export type Habit = HabitDraft & {
@@ -27,7 +30,12 @@ export type Mark = { habitId: number; day: Day };
 export type Marks = ReadonlyMap<number, ReadonlySet<Day>>;
 
 export const MAX_NAME_LENGTH = 40;
-export const MAX_TIMES_PER_WEEK = 6;
+export const MAX_TIMES: Record<PeriodType, number> = { weekly: 6, monthly: 20 };
+
+/** Un hábito mensual se empieza a pedir cuando queda esta holgura para cumplirlo. */
+const MONTHLY_SLACK_DAYS = 6;
+
+export const isPeriodic = (type: ScheduleType): type is PeriodType => type === 'weekly' || type === 'monthly';
 
 const NO_DAYS: ReadonlySet<Day> = new Set();
 
@@ -45,7 +53,7 @@ export const daysOf = (marks: Marks, habitId: number): ReadonlySet<Day> => marks
 
 export const isMarked = (marks: Marks, habitId: number, day: Day): boolean => daysOf(marks, habitId).has(day);
 
-/** ¿La frecuencia del hábito admite ese día? Un hábito semanal admite cualquiera. */
+/** ¿La frecuencia del hábito admite ese día? Uno semanal o mensual admite cualquiera. */
 export function isScheduled(habit: Pick<Habit, 'scheduleType' | 'scheduleDays'>, day: Day): boolean {
   return habit.scheduleType !== 'days' || habit.scheduleDays.includes(weekdayOf(day));
 }
@@ -63,18 +71,29 @@ export function activeDays(habit: Habit, marks: Marks): (day: Day) => boolean {
   return (day) => day >= start && (habit.archivedAt === null || day < habit.archivedAt);
 }
 
-export function countInWeek(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): number {
+/** Días de la semana o del mes de `day`, según la periodicidad. */
+export const periodOf = (type: PeriodType, day: Day, firstWeekday: Weekday): Day[] =>
+  type === 'weekly' ? weekOf(day, firstWeekday) : monthOf(day);
+
+export function countIn(period: Day[], habit: Habit, marks: Marks): number {
   const days = daysOf(marks, habit.id);
-  return weekOf(day, firstWeekday).filter((d) => days.has(d)).length;
+  return period.filter((d) => days.has(d)).length;
 }
 
 /**
- * ¿Falta marcar el hábito ese día? Los semanales dejan de pedirse en cuanto la semana llega
- * a su número de veces.
+ * ¿Falta marcar el hábito ese día? Los semanales y mensuales dejan de pedirse en cuanto llegan a
+ * su mínimo. Los mensuales, además, solo se piden cuando se acerca el fin de mes: pedirlos a
+ * diario daría avisos todas las noches por algo que se hace una vez.
  */
 export function isPending(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): boolean {
   if (isMarked(marks, habit.id, day) || !activeDays(habit, marks)(day)) return false;
-  if (habit.scheduleType === 'weekly') return countInWeek(habit, marks, day, firstWeekday) < habit.timesPerWeek;
+  if (isPeriodic(habit.scheduleType)) {
+    const period = periodOf(habit.scheduleType, day, firstWeekday);
+    const missing = habit.timesPerPeriod - countIn(period, habit, marks);
+    if (missing <= 0) return false;
+    const daysLeft = diffDays(day, period[period.length - 1]) + 1;
+    return habit.scheduleType === 'weekly' || daysLeft <= missing + MONTHLY_SLACK_DAYS;
+  }
   return isScheduled(habit, day);
 }
 
@@ -88,17 +107,20 @@ export function progressOn(habits: Habit[], marks: Marks, day: Day, firstWeekday
 
 export const isValidName = (name: string) => name.trim().length > 0 && name.trim().length <= MAX_NAME_LENGTH;
 
-export const isValidSchedule = ({ scheduleType, scheduleDays, timesPerWeek }: Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerWeek'>) =>
+export const isValidSchedule = ({ scheduleType, scheduleDays, timesPerPeriod }: Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerPeriod'>) =>
   (scheduleType !== 'days' || scheduleDays.length > 0) &&
-  (scheduleType !== 'weekly' || (Number.isInteger(timesPerWeek) && timesPerWeek >= 1 && timesPerWeek <= MAX_TIMES_PER_WEEK));
+  (!isPeriodic(scheduleType) ||
+    (Number.isInteger(timesPerPeriod) && timesPerPeriod >= 1 && timesPerPeriod <= MAX_TIMES[scheduleType]));
 
-/** 'todos los días', 'L, X, V' o '3 veces por semana'. */
+/** 'todos los días', 'L, X, V' o 'al menos 3 veces por semana'. */
 export function describeSchedule(
-  { scheduleType, scheduleDays, timesPerWeek }: Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerWeek'>,
+  { scheduleType, scheduleDays, timesPerPeriod }: Pick<HabitDraft, 'scheduleType' | 'scheduleDays' | 'timesPerPeriod'>,
   firstWeekday: Weekday,
 ): string {
   if (scheduleType === 'daily') return 'todos los días';
-  if (scheduleType === 'weekly') return `${timesPerWeek} ${timesPerWeek === 1 ? 'vez' : 'veces'} por semana`;
+  if (isPeriodic(scheduleType)) {
+    return `al menos ${timesPerPeriod} ${timesPerPeriod === 1 ? 'vez' : 'veces'} ${scheduleType === 'weekly' ? 'por semana' : 'al mes'}`;
+  }
   const picked = orderedWeekdays(firstWeekday).filter((d) => scheduleDays.includes(d));
   if (picked.length === 1) return `los ${plural(weekdayNames[picked[0]])}`;
   return picked.map((d) => weekdayLetters[d]).join(', ') || 'ningún día';

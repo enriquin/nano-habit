@@ -4,9 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@/data/hooks';
 import { weekdayNames } from '@/domain/day';
 import { bestWeekday, compliance, heatmap, monthRange, rate, sumCompliance } from '@/domain/stats';
-import { NO_STREAK, overallStreak } from '@/domain/streaks';
+import { NO_STREAK, overallStreak, streakUnit } from '@/domain/streaks';
 import { Card } from '@/ui/Card';
 import { Heatmap } from '@/ui/Heatmap';
+import { HistoryGrid } from '@/ui/HistoryGrid';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
@@ -16,10 +17,13 @@ import { useToday } from '@/ui/useToday';
 
 const HEATMAP_WEEKS = 16;
 
-const periods = [
+type StatsView = number | 'grid';
+
+const views: { value: StatsView; label: string }[] = [
   { value: 1, label: 'Semana' },
   { value: 4, label: '4 semanas' },
   { value: HEATMAP_WEEKS, label: '16 semanas' },
+  { value: 'grid', label: 'Grid' },
 ];
 
 const percent = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)} %`);
@@ -28,7 +32,7 @@ const days = (count: number) => `${count} ${count === 1 ? 'día' : 'días'}`;
 export default function StatsScreen() {
   const { colors } = useTheme();
   const today = useToday();
-  const [weeks, setWeeks] = useState(HEATMAP_WEEKS);
+  const [view, setView] = useState<StatsView>(HEATMAP_WEEKS);
   const { habits, marks, streaks, firstWeekday } = useQuery((r) => ({
     habits: r.allHabits(),
     marks: r.marks(),
@@ -48,8 +52,24 @@ export default function StatsScreen() {
     );
   }
 
+  const header = (
+    <>
+      <Text variant="title">Estadísticas</Text>
+      <Segmented label="Vista" options={views} value={view} onChange={setView} />
+    </>
+  );
+
+  if (view === 'grid') {
+    return (
+      <Screen>
+        {header}
+        <HistoryGrid habits={habits.filter(({ archivedAt }) => archivedAt === null)} marks={marks} today={today} />
+      </Screen>
+    );
+  }
+
   const overall = overallStreak(habits, marks, today, firstWeekday);
-  const byHabit = habits.map((habit) => ({ habit, result: compliance(habit, marks, today, firstWeekday, weeks) }));
+  const byHabit = habits.map((habit) => ({ habit, result: compliance(habit, marks, today, firstWeekday, view) }));
   const active = byHabit
     .filter(({ habit }) => habit.archivedAt === null)
     .sort((a, b) => (rate(b.result) ?? -1) - (rate(a.result) ?? -1));
@@ -59,8 +79,7 @@ export default function StatsScreen() {
 
   return (
     <Screen>
-      <Text variant="title">Estadísticas</Text>
-      <Segmented label="Periodo del cumplimiento" options={periods} value={weeks} onChange={setWeeks} />
+      {header}
 
       <View style={styles.row}>
         <Figure label="Racha actual" value={days(overall.current)} />
@@ -107,7 +126,6 @@ export default function StatsScreen() {
             Por hábito
           </Text>
           {active.map(({ habit, result }) => {
-            const unit = habit.scheduleType === 'weekly' ? 'sem.' : 'días';
             const { current, best: longest } = streaks.get(habit.id) ?? NO_STREAK;
             return (
               <View key={habit.id} accessible style={styles.habit}>
@@ -119,7 +137,7 @@ export default function StatsScreen() {
                 </View>
                 <ProgressBar value={rate(result) ?? 0} color={habit.color} />
                 <Text variant="caption" color="textMuted">
-                  Racha {current} · mejor {longest} {unit}
+                  Racha {current} · mejor {longest} {streakUnit(longest, habit.scheduleType)}
                 </Text>
               </View>
             );

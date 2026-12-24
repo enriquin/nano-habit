@@ -26,5 +26,5 @@ export const emptyDraft: HabitDraft = {
   color: habitColors[0].hex,
   scheduleType: 'daily',
   scheduleDays: [1, 3, 5],
-  timesPerWeek: 3,
+  timesPerPeriod: 1,
 };

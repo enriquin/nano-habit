@@ -7,7 +7,7 @@ export type Entry = { habitId: number; day: Day; value: number; note: string | n
 export type BackupData = { habits: Habit[]; entries: Entry[]; settings: Settings };
 
 const APP = 'nano-habit';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 export const toJson = (data: BackupData, exportedAt: Date): string =>
   JSON.stringify({ app: APP, version: BACKUP_VERSION, exportedAt: exportedAt.toISOString(), ...data }, null, 2);
@@ -67,7 +67,9 @@ const isId = (value: unknown): value is number => Number.isSafeInteger(value) &&
 
 function parseHabit(raw: unknown): Habit {
   if (isRecord(raw)) {
-    const { id, name, icon, color, scheduleType, scheduleDays, timesPerWeek, sortOrder, createdAt, archivedAt } = raw;
+    const { id, name, icon, color, scheduleType, scheduleDays, sortOrder, createdAt, archivedAt } = raw;
+    // La versión 1 solo tenía hábitos semanales y lo llamaba `timesPerWeek`.
+    const timesPerPeriod = raw.timesPerPeriod ?? raw.timesPerWeek;
     if (
       isId(id) &&
       typeof name === 'string' &&
@@ -75,18 +77,18 @@ function parseHabit(raw: unknown): Habit {
       typeof icon === 'string' &&
       typeof color === 'string' &&
       /^#[0-9a-f]{6}$/i.test(color) &&
-      (scheduleType === 'daily' || scheduleType === 'days' || scheduleType === 'weekly') &&
+      (scheduleType === 'daily' || scheduleType === 'days' || scheduleType === 'weekly' || scheduleType === 'monthly') &&
       Array.isArray(scheduleDays) &&
       scheduleDays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
       new Set(scheduleDays).size === scheduleDays.length &&
-      Number.isInteger(timesPerWeek) &&
+      Number.isInteger(timesPerPeriod) &&
       Number.isInteger(sortOrder) &&
       isValidDay(createdAt) &&
       (archivedAt === null || isValidDay(archivedAt))
     ) {
       const habit: Habit = {
         id, name, icon, color, scheduleType, scheduleDays, createdAt, archivedAt,
-        timesPerWeek: timesPerWeek as number,
+        timesPerPeriod: timesPerPeriod as number,
         sortOrder: sortOrder as number,
       };
       if (isValidSchedule(habit)) return habit;

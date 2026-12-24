@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
-import { formatLongDay, weekdayLetters, weekdayOf, weekOf } from '@/domain/day';
-import { daysOf, describeSchedule, progressOn } from '@/domain/habit';
+import { formatLongDay, monthOf, weekdayLetters, weekdayOf, weekOf } from '@/domain/day';
+import { countIn, daysOf, describeSchedule, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
 import { tapFeedback } from '@/platform/haptics';
@@ -86,7 +86,11 @@ export default function TodayScreen() {
               today={today}
               markedDays={daysOf(marks, habit.id)}
               schedule={describeSchedule(habit, firstWeekday)}
-              streak={describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType)}
+              streak={[
+                // La tarjeta solo enseña una semana: lo que lleva el mes hay que decirlo.
+                ...(habit.scheduleType === 'monthly' ? [`${countIn(monthOf(today), habit, marks)} de ${habit.timesPerPeriod} este mes`] : []),
+                describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType),
+              ].join(' · ')}
               onToggle={(day) => {
                 repository.toggleMark(habit.id, day);
                 tapFeedback();

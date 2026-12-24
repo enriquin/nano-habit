@@ -39,12 +39,12 @@ it.each(['', 'hola', '[]', 'null', '{}', '{"app":"otra","version":1}'])('rechaza
 });
 
 it.each<[string, (raw: any) => void]>([
-  ['versión futura', (raw) => (raw.version = 2)],
+  ['versión futura', (raw) => (raw.version = 3)],
   ['sin marcas', (raw) => delete raw.entries],
   ['hábito repetido', (raw) => (raw.habits[1].id = 1)],
   ['nombre vacío', (raw) => (raw.habits[0].name = ' ')],
   ['color inválido', (raw) => (raw.habits[0].color = 'red')],
-  ['frecuencia desconocida', (raw) => (raw.habits[0].scheduleType = 'monthly')],
+  ['frecuencia desconocida', (raw) => (raw.habits[0].scheduleType = 'yearly')],
   ['días concretos sin días', (raw) => (raw.habits[1].scheduleDays = [])],
   ['día de la semana imposible', (raw) => (raw.habits[1].scheduleDays = [7])],
   ['fecha imposible', (raw) => (raw.entries[0].day = '2026-02-30')],
@@ -53,6 +53,16 @@ it.each<[string, (raw: any) => void]>([
   ['valor no numérico', (raw) => (raw.entries[0].value = '1')],
 ])('rechaza una copia con %s', (_, change) => {
   expect(errorAfter(change)).not.toBe('sin error');
+});
+
+it('lee las copias de la versión 1, con otro nombre para las veces', () => {
+  const raw = JSON.parse(toJson(data, now));
+  raw.version = 1;
+  for (const item of raw.habits) {
+    item.timesPerWeek = item.timesPerPeriod;
+    delete item.timesPerPeriod;
+  }
+  expect(parseBackup(JSON.stringify(raw))).toEqual(data);
 });
 
 it('unos ajustes que faltan o no valen no impiden importar', () => {

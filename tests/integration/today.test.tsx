@@ -91,6 +91,31 @@ it('cambia de día a medianoche', async () => {
   expect(screen.getByLabelText('Lectura, viernes 25, pendiente')).toBeEnabled();
 });
 
+it('crea un hábito mensual y sigue lo que lleva el mes', async () => {
+  const { repository } = await openTestRepository();
+  await renderApp(repository, '/habit/new');
+  await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Voluntariado');
+  await pressButton('Continuar');
+  await press(/^Mensual/);
+  await pressButton('Más veces');
+  expect(screen.getByText('Voluntariado · al menos 2 veces al mes')).toBeOnTheScreen();
+  await pressButton('Crear hábito');
+
+  expect(await screen.findByText('0 de 2 este mes · Racha 0 meses')).toBeOnTheScreen();
+  await press('Voluntariado, martes 22, pendiente');
+  await press('Voluntariado, jueves 24, pendiente');
+  expect(screen.getByText('2 de 2 este mes · Racha 1 mes')).toBeOnTheScreen();
+});
+
+it('al pasar de mensual a semanal el mínimo se ajusta a lo que cabe', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft({ scheduleType: 'monthly', timesPerPeriod: 15 }), '2026-12-24');
+  await renderApp(repository, `/habit/${id}`);
+  await pressButton('Continuar');
+  await press(/^Semanal/);
+  expect(screen.getByText('Lectura · al menos 6 veces por semana')).toBeOnTheScreen();
+});
+
 it('marcar en la app reprograma los avisos y actualiza la tarjeta', async () => {
   const { repository } = await openTestRepository();
   repository.createHabit(draft(), '2026-12-24');
