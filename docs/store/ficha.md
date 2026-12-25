@@ -66,9 +66,9 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 | Campo | Propuesta |
 |---|---|
 | Categoría | Productividad |
-| Correo público | [pendiente] |
-| Web | [pendiente, opcional] |
-| Política de privacidad | [URL pública de [`privacidad.md`](privacidad.md)] |
+| Correo público | hello@intnovaction.com |
+| Web | https://www.intnovaction.com |
+| Política de privacidad | https://www.intnovaction.com/nano-habits/politica-privacidad/ (texto en [`privacidad.md`](privacidad.md)) |
 
 ## Contenido de la aplicación
 
@@ -82,11 +82,12 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 | App gubernamental | No | |
 | Funciones financieras | Ninguna | |
 | Salud | Sin funciones de salud | Solo registra si un hábito está hecho; no mide ni aconseja nada |
-| Estado de comerciante | [Lo declara Intnovaction] | Declaración legal según la normativa de la UE |
+| Estado de comerciante | Comerciante | La cuenta de Intnovaction ya está declarada así en Play Console |
 
 ## Antes de enviarla
 
 - [ ] Probar la app en un móvil real.
-- [ ] Rellenar correo, dirección y comerciante.
-- [ ] Publicar la política de privacidad en una URL pública.
-- [ ] Confirmar la razón social: Apple muestra «INTNOVACTION GLOBAL SYSTEMS SL» y Google, «SRL».
+- [ ] Confirmar el estado de comerciante en *Contenido de la aplicación*. La cuenta ya está declarada como comerciante.
+- [x] Enlazar la política de privacidad desde Ajustes: Google la exige también dentro de la app.
+- [x] Publicar la política de privacidad en una URL pública.
+- [x] Razón social: INTNOVACTION GLOBAL SYSTEMS SL, la misma en Google, Apple y el aviso legal.

@@ -1,6 +1,6 @@
 # Política de privacidad de Nano Habits
 
-Última actualización: 24 de diciembre de 2026
+Última actualización: 25 de diciembre de 2026
 
 Nano Habits es una aplicación de INTNOVACTION GLOBAL SYSTEMS SL («Intnovaction»). Esta política
 explica qué ocurre con tus datos cuando la usas.
@@ -71,4 +71,8 @@ Si esta política cambia, publicaremos aquí la nueva versión con su fecha.
 
 ## Contacto
 
-[Correo de contacto de Intnovaction]
+Responsable: INTNOVACTION GLOBAL SYSTEMS SL, NIF B87774220, calle Moreno Nieto, 15, piso 1 C, 28005 Madrid (España).
+
+Para cualquier consulta sobre privacidad o para ejercer tus derechos de acceso, rectificación, supresión, limitación,
+oposición y portabilidad, escribe a [hello@intnovaction.com](mailto:hello@intnovaction.com). También puedes reclamar
+ante la [Agencia Española de Protección de Datos](https://www.aepd.es).

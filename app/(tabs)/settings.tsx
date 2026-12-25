@@ -29,6 +29,8 @@ const firstWeekdays = [
   { value: 0, label: 'Domingo' },
 ];
 
+const privacyPolicyUrl = 'https://www.intnovaction.com/nano-habits/politica-privacidad/';
+
 type ReminderTime = 'nightTime' | 'morningTime';
 
 /** Horas que admite cada aviso: así el de la mañana nunca llega después que el de la noche. */
@@ -70,6 +72,15 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn(error);
       inform('No se ha podido abrir el ajuste', 'Busca «Alarmas y recordatorios» en los ajustes de Android y permite Nano Habits.');
+    }
+  }
+
+  async function openPrivacyPolicy() {
+    try {
+      await Linking.openURL(privacyPolicyUrl);
+    } catch (error) {
+      console.warn(error);
+      inform('No se ha podido abrir la política de privacidad', `Puedes leerla en ${privacyPolicyUrl}`);
     }
   }
 
@@ -205,6 +216,7 @@ export default function SettingsScreen() {
           value={crashReports === true}
           onChange={answerCrashReports}
         />
+        <Row label="Política de privacidad" onPress={openPrivacyPolicy} />
       </Section>
 
       <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
