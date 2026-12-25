@@ -13,6 +13,7 @@ expo-env.d.ts
 
 # Artefactos nativos
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
@@ -46,6 +47,7 @@ yarn-error.*
 # Sistema y editores
 .DS_Store
 Thumbs.db
+.serena/
 .idea/
 .vscode/*
 !.vscode/extensions.json
@@ -53,6 +55,10 @@ Thumbs.db
 
 # Clave de la cuenta de servicio de Google Play
 *service-account*.json
+
+# Claves de firma descargadas con `eas credentials`
+credentials.json
+/credentials/
 
 # Compilaciones locales
 /builds/
