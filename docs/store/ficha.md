@@ -87,7 +87,7 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 ## Antes de enviarla
 
 - [ ] Probar la app en un móvil real.
-- [ ] Confirmar el estado de comerciante en *Contenido de la aplicación*. La cuenta ya está declarada como comerciante.
+- [x] Confirmar el estado de comerciante en *Contenido de la aplicación*. Los términos del servicio son opcionales y no se han puesto.
 - [x] Enlazar la política de privacidad desde Ajustes: Google la exige también dentro de la app.
 - [x] Publicar la política de privacidad en una URL pública.
 - [x] Razón social: INTNOVACTION GLOBAL SYSTEMS SL, la misma en Google, Apple y el aviso legal.
