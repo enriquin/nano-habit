@@ -61,6 +61,9 @@ En [`graficos/`](graficos): icono de 512 × 512, gráfico de funciones de 1024 �
 1080 × 1920, numeradas en el orden en que conviene subirlas. Las pantallas salen de la vista web de
 desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil antes de publicar.
 
+Para el App Store hay seis capturas de 1206 × 2622 en [`graficos/iphone/`](graficos/iphone), con las
+mismas pantallas y los mismos datos de ejemplo.
+
 ## Categoría y contacto
 
 | Campo | Propuesta |
