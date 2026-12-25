@@ -30,9 +30,9 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 ### 2. Google Play
 
 1. En Play Console, crea la app *Nano Habits* y completa lo que pide *Configura tu app*.
-2. Sube a mano el primer `.aab` a *Pruebas internas*. Con esa subida la app queda asociada a `com.intnovaction.nanohabit`, que ya no se puede cambiar.
-3. En *Usuarios y permisos*, da acceso a la app a la cuenta de servicio que usa Leonardo, con permiso para publicar en los canales de prueba. Su correo está en Expo, en *Android & iOS credentials*.
-4. En Expo, asigna esa clave a Nano Habits: *Credentials* → `com.intnovaction.nanohabit` → *Add a Google service account key*.
+2. No hace falta subir a mano el primer `.aab`: Google acepta el primer envío automático, que queda como borrador en *Pruebas internas*. Con él la app queda asociada a `com.intnovaction.nanohabit`, que ya no se puede cambiar.
+3. En *Usuarios y permisos*, da acceso a la app a la cuenta de servicio que usa Leonardo, con los mismos permisos que en Leonardo. Su correo está en Expo, en *Android & iOS credentials*. Ya está hecho.
+4. En Expo, asigna esa clave a Nano Habits: *Credentials* → `com.intnovaction.nanohabit` → *Add a Google service account key*. Ya está hecho.
 5. Publica a mano la primera versión y cambia `releaseStatus` a `"completed"` en `eas.json`. Desde entonces, cada envío llega directamente a los testers.
 
 ### 3. Apple

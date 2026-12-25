@@ -87,7 +87,6 @@ desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil an
 ## Antes de enviarla
 
 - [ ] Probar la app en un móvil real.
-- [ ] Rehacer la captura de Ajustes (`5-ajustes.png`), que no tiene los apartados Tu perfil y Privacidad ni las horas de los avisos.
 - [ ] Rellenar correo, dirección y comerciante.
 - [ ] Publicar la política de privacidad en una URL pública.
 - [ ] Confirmar la razón social: Apple muestra «INTNOVACTION GLOBAL SYSTEMS SL» y Google, «SRL».
