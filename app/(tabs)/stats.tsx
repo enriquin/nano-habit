@@ -87,18 +87,15 @@ export default function StatsScreen() {
   return (
     <Screen>
       {header}
-      <Segmented label="Periodo del cumplimiento" options={periods} value={weeks} onChange={setWeeks} />
-
       <View style={styles.row}>
         <Figure label="Racha actual" value={days(overall.current)} />
         <Figure label="Mejor racha" value={days(overall.best)} />
-        <Figure label="Cumplimiento" value={percent(rate(sumCompliance(byHabit.map(({ result }) => result))))} />
       </View>
 
       <Card>
         <View style={styles.between}>
           <Text variant="strong" accessibilityRole="header">
-            Actividad
+            Actividad semanal
           </Text>
           <Text variant="caption" color="textMuted">
             {monthRange(cells)}
@@ -127,6 +124,12 @@ export default function StatsScreen() {
           </View>
         </View>
       </Card>
+
+      {/* El periodo solo afecta a lo que va debajo: las rachas y el mapa son siempre los mismos. */}
+      <Segmented label="Periodo del cumplimiento" options={periods} value={weeks} onChange={setWeeks} />
+      <View style={styles.row}>
+        <Figure label="Cumplimiento" value={percent(rate(sumCompliance(byHabit.map(({ result }) => result))))} />
+      </View>
 
       {active.length > 0 && (
         <Card style={styles.habits}>
