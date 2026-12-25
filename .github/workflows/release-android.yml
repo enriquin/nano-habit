@@ -1,7 +1,7 @@
 name: Release Android (Play - pruebas internas)
 
 # Compila el .aab en el runner de GitHub (eas build --local, no consume cuota de Expo),
-# lo guarda como artefacto del workflow y lo envía con EAS Submit a Google Play (pista internal).
+# y lo envía con EAS Submit a Google Play (pista internal).
 # EAS aporta: keystore, versionCode remoto y el envío.
 #
 # Se lanza a mano desde la pestaña Actions o al publicar un tag v* (p. ej. v1.0.0).
@@ -103,7 +103,9 @@ jobs:
           echo "Binario: $AAB"
           echo "path=$AAB" >> "$GITHUB_OUTPUT"
 
+      # El repositorio es público y sus artefactos también: solo se guarda si no se envía a Google Play.
       - name: Publicar .aab como artefacto
+        if: ${{ env.SUBMIT != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: android-aab

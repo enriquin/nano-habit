@@ -10,7 +10,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 
 - Las builds de Android hechas en GitHub no gastan cuota de Expo. Las de iOS gastan 1 de las 15 gratuitas al mes.
 - Al lanzarlo a mano se puede desmarcar *Enviar…* para obtener solo el binario.
-- El `.aab` queda 30 días como artefacto de la ejecución. **Este repositorio es público**: cualquiera con cuenta de GitHub puede descargarlo.
+- Si no se envía, el `.aab` queda 30 días como artefacto de la ejecución. **Este repositorio es público**: cualquiera con cuenta de GitHub puede descargarlo. Al enviarlo a Google Play no se guarda.
 - EAS guarda las claves de firma y lleva `versionCode` y `buildNumber`. La versión visible se cambia a mano en `app.json`.
 
 ## Diferencias con Leonardo
@@ -18,7 +18,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 - **Memoria de Gradle:** el perfil `production` lleva `GRADLE_OPTS` para compilar una tarea cada vez.
 - **Node 22**, la versión con la que se prueba este proyecto. Está en `.nvmrc`, en `eas.json` (`build.base.node`) y en `scripts/ubuntu/entorno.sh`: hay que cambiarla en los tres sitios.
 - **Sin variables de entorno:** la app no usa ningún servidor.
-- **`releaseStatus: "draft"`:** Google solo admite borradores hasta que se publica la primera versión (paso 2.5).
+- **`releaseStatus: "completed"`:** cada envío llega directamente a los testers de la prueba interna, sin publicarse en la tienda.
 
 ## Puesta en marcha
 
@@ -33,7 +33,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 2. No hace falta subir a mano el primer `.aab`: Google acepta el primer envío automático, que queda como borrador en *Pruebas internas*. Con él la app queda asociada a `com.intnovaction.nanohabit`, que ya no se puede cambiar.
 3. En *Usuarios y permisos*, da acceso a la app a la cuenta de servicio que usa Leonardo, con los mismos permisos que en Leonardo. Su correo está en Expo, en *Android & iOS credentials*. Ya está hecho.
 4. En Expo, asigna esa clave a Nano Habits: *Credentials* → `com.intnovaction.nanohabit` → *Add a Google service account key*. Ya está hecho.
-5. Publica a mano la primera versión y cambia `releaseStatus` a `"completed"` en `eas.json`. Desde entonces, cada envío llega directamente a los testers.
+5. Publica a mano la primera versión en *Pruebas internas*. Ya está hecho (versión 6).
 
 ### 3. Apple
 
@@ -66,5 +66,5 @@ El progreso se sigue en expo.dev, en *Builds* y *Submissions*.
 | `Falta el secreto EXPO_TOKEN` | Paso 1 |
 | `Falta submit.production.ios.ascAppId` | Paso 3.3, o lanzar sin enviar |
 | `... cannot be set up in --non-interactive mode` | Faltan credenciales en EAS: pasos 2.4 o 3.1 |
-| `Only releases with status draft may be created on draft app` | Falta el paso 2.5: deja `releaseStatus: "draft"` |
+| `Only releases with status draft may be created on draft app` | Google aún no admite publicar por API: pon `releaseStatus: "draft"` en `eas.json` y publica a mano en Play Console |
 | *Build quota exceeded* en iOS | Se han gastado las 15 del mes: esperar al día 1 |
