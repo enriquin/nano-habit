@@ -17,7 +17,7 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(),
   AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   IosAuthorizationStatus: { PROVISIONAL: 3 },
-  SchedulableTriggerInputTypes: { DATE: 'date' },
+  SchedulableTriggerInputTypes: { DATE: 'date', CALENDAR: 'calendar' },
 }));
 
 const mocked = jest.mocked(Notifications);
@@ -47,7 +47,8 @@ beforeEach(() => {
   });
   mocked.scheduleNotificationAsync.mockImplementation(async ({ identifier, content, trigger }) => {
     if (failing.has(content.title!)) throw new Error('fallo del sistema');
-    const { date } = trigger as { date: Date };
+    const { year, month, day, hour, minute } = trigger as Notifications.CalendarTriggerInput;
+    const date = (trigger as { date?: Date }).date ?? new Date(year!, month! - 1, day, hour, minute);
     log.push(`pone ${date.getDate()}`);
     pending.set(identifier!, date);
     return identifier!;
@@ -56,7 +57,15 @@ beforeEach(() => {
 
 const night = (day: number, title = 'Leer'): Reminder => ({ kind: 'night', at: new Date(2026, 11, day, 22), title, body: '' });
 
-it('programa cada aviso en su fecha exacta', async () => {
+it('en iOS da la fecha por partes, para que no dependa de la zona horaria', async () => {
+  await reminderPort.replaceAll([night(24)]);
+  expect(mocked.scheduleNotificationAsync.mock.calls[0][0].trigger).toEqual({
+    type: 'calendar', repeats: false, year: 2026, month: 12, day: 24, hour: 22, minute: 0,
+  });
+});
+
+it('en Android programa cada aviso en su instante exacto', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
   await reminderPort.replaceAll([night(24)]);
   expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
     identifier: expect.not.stringContaining('Leer'),

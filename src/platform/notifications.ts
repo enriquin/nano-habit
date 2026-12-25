@@ -63,13 +63,31 @@ function hash(text: string): string {
   return (value >>> 0).toString(36);
 }
 
+/**
+ * iOS recibe la fecha por partes, y así el aviso sale a esa hora local aunque se viaje a otra zona. Android
+ * solo admite un instante: allí se corrige al volver a abrir la app.
+ */
+function triggerAt(date: Date, channelId: string): Notifications.SchedulableNotificationTriggerInput {
+  const { DATE, CALENDAR } = Notifications.SchedulableTriggerInputTypes;
+  if (Platform.OS !== 'ios') return { type: DATE, date, channelId };
+  return {
+    type: CALENDAR,
+    repeats: false,
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour: date.getHours(),
+    minute: date.getMinutes(),
+  };
+}
+
 function schedule(reminder: Reminder) {
   const { kind, at, title, body } = reminder;
   const timed = kind === 'habit';
   return Notifications.scheduleNotificationAsync({
     identifier: idOf(reminder),
     content: { title, body, sound: timed ? TIMED_SOUND : true },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: timed ? TIMED_CHANNEL_ID : CHANNEL_ID },
+    trigger: triggerAt(at, timed ? TIMED_CHANNEL_ID : CHANNEL_ID),
   });
 }
 

@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: 6 },
   stepBar: { flex: 1, height: 6, borderRadius: 3 },
   group: { gap: 8 },
-  input: { height: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontFamily: fonts.medium, fontSize: 16 },
+  input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 4, fontFamily: fonts.medium, fontSize: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center' },
   chipLabel: { fontSize: 14 },

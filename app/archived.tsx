@@ -9,10 +9,12 @@ import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { inkFor, useTheme } from '@/ui/theme';
+import { useToday } from '@/ui/useToday';
 
 export default function ArchivedScreen() {
   const router = useRouter();
   const repository = useRepository();
+  const today = useToday();
   const { colors, scheme } = useTheme();
   const { habits, firstWeekday } = useQuery((r) => ({ habits: r.archivedHabits(), firstWeekday: r.settings().firstWeekday }));
 
@@ -41,7 +43,7 @@ export default function ArchivedScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Restaurar ${habit.name}`}
-            onPress={() => repository.restoreHabit(habit.id)}
+            onPress={() => repository.restoreHabit(habit.id, today)}
             style={[styles.restore, { backgroundColor: colors.surfaceRaised }]}>
             <Text variant="label">Restaurar</Text>
           </Pressable>

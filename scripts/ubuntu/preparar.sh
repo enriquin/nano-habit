@@ -100,7 +100,7 @@ if ! eas --version 2>/dev/null | grep -q "eas-cli/$EAS_VERSION "; then
   npm install --global --no-audit --no-fund "eas-cli@$EAS_VERSION"
 fi
 
-# Una tarea cada vez: compilar Skia y Reanimated en paralelo agota 16 GB.
+# Una tarea cada vez: compilar varias librerías de C++ en paralelo agota 16 GB.
 mkdir -p "$GRADLE_USER_HOME"
 cat >"$GRADLE_USER_HOME/gradle.properties" <<'PROPS'
 org.gradle.daemon=false

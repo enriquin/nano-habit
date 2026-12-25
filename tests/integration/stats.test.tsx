@@ -35,6 +35,12 @@ it('muestra rachas y porcentajes, y cambia con el periodo', async () => {
   expect(screen.getByLabelText('Cumplimiento: 50 %')).toBeOnTheScreen();
   expect(screen.getByText('100 %')).toBeOnTheScreen();
 
+  // Pasar por la vista Grid no cambia el periodo elegido.
+  await fireEvent.press(screen.getByRole('radio', { name: 'Grid' }));
+  expect(screen.queryByRole('radio', { name: 'Semana' })).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Resumen' }));
+  expect(screen.getByRole('radio', { name: 'Semana' })).toBeChecked();
+
   // Un hábito archivado sale de la lista.
   await fireEvent.press(screen.getByLabelText('Hoy, pestaña 1 de 3'));
   // La racha general y la de Lectura.

@@ -14,6 +14,8 @@ jest.mock('@/platform/files', () => ({ shareFile: jest.fn(async () => {}), pickT
 const TODAY = '2026-12-24';
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
+const pick = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) });
   fakePort.status = 'granted';
@@ -34,8 +36,8 @@ async function setup() {
 it('apagar un aviso o cambiar su hora reprograma las notificaciones', async () => {
   const repository = await setup();
   await press(/^Recordatorio de la noche a las 22:00/);
-  await press('Una hora menos');
-  await press('Cinco minutos menos');
+  await pick('Las 21');
+  await pick('y 55');
   await press('Guardar');
   expect(repository.settings().nightTime).toBe('21:55');
   expect(fakePort.scheduled[0].at).toEqual(new Date(2026, 11, 24, 21, 55));
@@ -44,18 +46,20 @@ it('apagar un aviso o cambiar su hora reprograma las notificaciones', async () =
   expect(fakePort.scheduled.every(({ kind }) => kind === 'morning')).toBe(true);
 });
 
-it('las horas dan la vuelta dentro de su franja, y cancelar no cambia nada', async () => {
+it('cada aviso solo ofrece las horas de su franja, y cancelar no cambia nada', async () => {
   const repository = await setup();
   await press(/^Recordatorio de la noche a las 22:00/);
-  await press('Una hora más');
-  await press('Una hora más');
+  expect(screen.getByRole('radio', { name: 'Las 22' })).toBeChecked();
+  expect(screen.queryByRole('radio', { name: 'Las 11' })).toBeNull();
+  await pick('Las 12');
   expect(screen.getByText('12:00')).toBeOnTheScreen();
   await press('Cancelar');
   expect(repository.settings().nightTime).toBe('22:00');
 
   await press(/^Aviso de la mañana a las 09:00/);
-  for (let i = 0; i < 3; i++) await press('Una hora más');
-  await press('Cinco minutos más');
+  expect(screen.queryByRole('radio', { name: 'Las 12' })).toBeNull();
+  await pick('Las 00');
+  await pick('y 05');
   await press('Guardar');
   expect(repository.settings().morningTime).toBe('00:05');
 });
@@ -153,6 +157,17 @@ it('si las notificaciones están bloqueadas ofrece abrir los ajustes del sistema
   await setup();
   await fireEvent.press(await screen.findByRole('button', { name: /notificaciones están bloqueadas/ }));
   expect(open).toHaveBeenCalled();
+});
+
+it('cambia el orden de los hábitos', async () => {
+  const repository = await setup();
+  repository.createHabit(draft({ name: 'Correr' }), TODAY);
+  await press('Orden de los hábitos');
+  expect(await screen.findByRole('button', { name: 'Subir Lectura' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Bajar Correr' })).toBeDisabled();
+  await press('Subir Correr');
+  expect(repository.activeHabits().map(({ name }) => name)).toEqual(['Correr', 'Lectura']);
+  expect(screen.getByRole('button', { name: 'Subir Correr' })).toBeDisabled();
 });
 
 it('restaura un hábito archivado', async () => {

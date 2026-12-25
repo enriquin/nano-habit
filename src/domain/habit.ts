@@ -18,12 +18,16 @@ export type HabitDraft = {
   reminderTime: string | null;
 };
 
+/** Días en que un hábito estuvo archivado: desde `from` hasta la víspera de `to`, cuando se restauró. */
+export type Pause = { from: Day; to: Day };
+
 export type Habit = HabitDraft & {
   id: number;
   sortOrder: number;
   /** Días locales, no instantes: así no dependen de la zona horaria. */
   createdAt: Day;
   archivedAt: Day | null;
+  pauses: Pause[];
 };
 
 export type Mark = { habitId: number; day: Day };
@@ -67,13 +71,18 @@ export function startOf(habit: Habit, marks: Marks): Day {
   return start;
 }
 
+/** ¿Estaba archivado ese día? Solo mira las veces que ya se restauró. */
+export const isPaused = ({ pauses }: Pick<Habit, 'pauses'>, day: Day): boolean =>
+  pauses.some(({ from, to }) => day >= from && day < to);
+
 /**
  * Devuelve un predicado: ¿cuenta ese día para el hábito? Cuentan los días desde que se creó hasta que
- * se archiva. De los anteriores, solo los marcados: suman, pero los demás no son fallos.
+ * se archiva. De los anteriores, y de los que pasó archivado antes de restaurarlo, solo cuentan los
+ * marcados: suman, pero los demás no son fallos.
  */
 export function activeDays(habit: Habit, marks: Marks): (day: Day) => boolean {
   const days = daysOf(marks, habit.id);
-  return (day) => (day >= habit.createdAt || days.has(day)) && (habit.archivedAt === null || day < habit.archivedAt);
+  return (day) => (days.has(day) || (day >= habit.createdAt && !isPaused(habit, day))) && (habit.archivedAt === null || day < habit.archivedAt);
 }
 
 /** Días de la semana o del mes de `day`, según la periodicidad. */

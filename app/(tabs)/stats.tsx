@@ -13,17 +13,23 @@ import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { useLargeText } from '@/ui/useLargeText';
 import { useToday } from '@/ui/useToday';
 
 const HEATMAP_WEEKS = 16;
 
-type StatsView = number | 'grid';
+type StatsView = 'summary' | 'grid';
 
 const views: { value: StatsView; label: string }[] = [
+  { value: 'summary', label: 'Resumen' },
+  { value: 'grid', label: 'Grid' },
+];
+
+/** Semanas en las que se mide el cumplimiento. */
+const periods = [
   { value: 1, label: 'Semana' },
   { value: 4, label: '4 semanas' },
   { value: HEATMAP_WEEKS, label: '16 semanas' },
-  { value: 'grid', label: 'Grid' },
 ];
 
 const percent = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)} %`);
@@ -32,7 +38,8 @@ const days = (count: number) => `${count} ${count === 1 ? 'día' : 'días'}`;
 export default function StatsScreen() {
   const { colors } = useTheme();
   const today = useToday();
-  const [view, setView] = useState<StatsView>(HEATMAP_WEEKS);
+  const [view, setView] = useState<StatsView>('summary');
+  const [weeks, setWeeks] = useState(HEATMAP_WEEKS);
   const { habits, marks, streaks, firstWeekday } = useQuery((r) => ({
     habits: r.allHabits(),
     marks: r.marks(),
@@ -69,7 +76,7 @@ export default function StatsScreen() {
   }
 
   const overall = overallStreak(habits, marks, today, firstWeekday);
-  const byHabit = habits.map((habit) => ({ habit, result: compliance(habit, marks, today, firstWeekday, view) }));
+  const byHabit = habits.map((habit) => ({ habit, result: compliance(habit, marks, today, firstWeekday, weeks) }));
   const active = byHabit
     .filter(({ habit }) => habit.archivedAt === null)
     .sort((a, b) => (rate(b.result) ?? -1) - (rate(a.result) ?? -1));
@@ -80,6 +87,7 @@ export default function StatsScreen() {
   return (
     <Screen>
       {header}
+      <Segmented label="Periodo del cumplimiento" options={periods} value={weeks} onChange={setWeeks} />
 
       <View style={styles.row}>
         <Figure label="Racha actual" value={days(overall.current)} />
@@ -150,8 +158,9 @@ export default function StatsScreen() {
 
 function Figure({ label, value }: { label: string; value: string }) {
   const [figure, unit] = value.split(' ');
+  const large = useLargeText();
   return (
-    <Card accessible accessibilityLabel={`${label}: ${value}`} style={styles.figure}>
+    <Card accessible accessibilityLabel={`${label}: ${value}`} style={[styles.figure, large && styles.largeFigure]}>
       <Text variant="figure" numberOfLines={1} adjustsFontSizeToFit>
         {figure}
         <Text variant="small" color="textMuted">
@@ -166,9 +175,11 @@ function Figure({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 10 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  between: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   figure: { flex: 1, paddingHorizontal: 12, paddingVertical: 12, gap: 4 },
+  // Con letra grande caben dos por fila.
+  largeFigure: { flexBasis: '40%' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   swatch: { width: 12, height: 12, borderRadius: 3 },
   habits: { gap: 14 },

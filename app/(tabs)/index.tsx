@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
-import { formatLongDay, monthName, monthOf, startOfMonth, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
-import { countIn, daysOf, describeSchedule, progressOn } from '@/domain/habit';
+import { formatLongDay, monthName, startOfMonth, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
+import { countIn, daysOf, describeSchedule, isPeriodic, periodOf, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
 import { tapFeedback } from '@/platform/haptics';
@@ -81,7 +81,7 @@ export default function TodayScreen() {
         <>
           <Card>
             <View style={styles.summary}>
-              <Text variant="strong" style={styles.fill}>
+              <Text variant="strong" style={styles.progress}>
                 {describeProgress(done, total, isToday)}
               </Text>
               <Text variant="small" color="textMuted">
@@ -107,8 +107,12 @@ export default function TodayScreen() {
               markedDays={daysOf(marks, habit.id)}
               schedule={describeSchedule(habit, firstWeekday)}
               streak={[
-                // La tarjeta solo enseña una semana: lo que lleva el mes hay que decirlo.
-                ...(habit.scheduleType === 'monthly' ? [`${countIn(monthOf(selected), habit, marks)} de ${habit.timesPerPeriod} ${describeMonth(selected, today)}`] : []),
+                ...(isPeriodic(habit.scheduleType)
+                  ? [
+                      `${countIn(periodOf(habit.scheduleType, selected, firstWeekday), habit, marks)} de ${habit.timesPerPeriod} ` +
+                        (habit.scheduleType === 'monthly' ? describeMonth(selected, today) : week.includes(today) ? 'esta semana' : 'esa semana'),
+                    ]
+                  : []),
                 describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType),
               ].join(' · ')}
               onToggle={(day) => {
@@ -166,7 +170,9 @@ const describeMonth = (day: Day, today: Day) =>
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  summary: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  // Con letra grande, la racha pasa a la línea siguiente.
+  summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+  progress: { flexGrow: 1 },
   tonight: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
   invisible: { opacity: 0 },
   tonightTitle: { fontSize: 14 },

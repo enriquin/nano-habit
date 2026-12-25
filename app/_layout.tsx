@@ -1,7 +1,10 @@
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+// Cada peso desde su archivo: el índice del paquete metería en la app los 18.
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { useFonts } from 'expo-font';
-import { ErrorBoundary as RouterErrorBoundary, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -13,6 +16,8 @@ import type { Repository } from '@/data/repository';
 import { crashReporter } from '@/platform/crashReporter';
 import { startCrashReports } from '@/platform/useCrashReports';
 import { useReminderSync } from '@/platform/useReminders';
+import { useTimeZoneReload } from '@/platform/useTimeZoneReload';
+import { ErrorScreen } from '@/ui/ErrorScreen';
 import { useTheme } from '@/ui/theme';
 import { NameForm } from '@/ui/NameForm';
 import { ThemeProvider } from '@/ui/ThemeProvider';
@@ -36,7 +41,7 @@ export default function RootLayout() {
     if (ready || openError) SplashScreen.hideAsync();
   }, [ready, openError]);
 
-  // Sin base de datos no hay app: que lo recoja la pantalla de error de Expo Router.
+  // Sin base de datos no hay app: que lo recoja la pantalla de error.
   if (openError) throw openError;
   if (!ready) return null;
 
@@ -48,10 +53,13 @@ export default function RootLayout() {
 }
 
 /** La pantalla de error recoge el fallo, así que hay que informar de él aquí. */
-export function ErrorBoundary(props: ErrorBoundaryProps) {
-  const { error } = props;
-  useEffect(() => crashReporter.report(error), [error]);
-  return <RouterErrorBoundary {...props} />;
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    // Si ha fallado al arrancar, la pantalla de carga sigue puesta.
+    SplashScreen.hideAsync();
+    crashReporter.report(error);
+  }, [error]);
+  return <ErrorScreen error={error} onRetry={retry} />;
 }
 
 /** Deja la base de datos lista para la copia del sistema cada vez que la app pasa a segundo plano. */
@@ -67,6 +75,7 @@ function useCheckpoint() {
 
 function Navigation() {
   useCheckpoint();
+  useTimeZoneReload();
   useReminderSync();
   const { theme } = useQuery((repository) => repository.settings());
   return (

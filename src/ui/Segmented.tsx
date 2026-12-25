@@ -19,7 +19,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
             style={[styles.option, selected && { backgroundColor: colors.text }]}>
-            <Text variant="strong" numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: selected ? colors.background : colors.textSoft }]}>
+            <Text variant="strong" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} style={[styles.label, { color: selected ? colors.background : colors.textSoft }]}>
               {option.label}
             </Text>
           </Pressable>

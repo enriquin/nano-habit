@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   header: { paddingLeft: 8, paddingTop: 8 },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingVertical: 24, gap: 12 },
   footer: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingVertical: 16, gap: 8 },
-  input: { height: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontFamily: fonts.medium, fontSize: 16 },
+  input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 4, fontFamily: fonts.medium, fontSize: 16 },
   count: { textAlign: 'right' },
 });

@@ -1,12 +1,20 @@
 import { customType, index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import type { Weekday } from '../domain/day';
+import type { Pause } from '../domain/habit';
 
 /** Días de la semana como dígitos ('135' = L, X, V), para consultarlos en SQL con `instr`. */
 const weekdays = customType<{ data: Weekday[]; driverData: string }>({
   dataType: () => 'text',
   toDriver: (days) => [...days].sort().join(''),
   fromDriver: (digits) => [...digits].map(Number),
+});
+
+/** Periodos en JSON, que SQL lee con `json_each`. */
+const pauses = customType<{ data: Pause[]; driverData: string }>({
+  dataType: () => 'text',
+  toDriver: (periods) => JSON.stringify(periods),
+  fromDriver: (text) => JSON.parse(text),
 });
 
 export const habits = sqliteTable('habit', {
@@ -22,6 +30,7 @@ export const habits = sqliteTable('habit', {
   sortOrder: integer('sort_order').notNull(),
   createdAt: text('created_at').notNull(),
   archivedAt: text('archived_at'),
+  pauses: pauses('pauses').notNull().default([]),
 });
 
 export const entries = sqliteTable(

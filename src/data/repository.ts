@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, eq, max, sql } from 'drizzle-orm';
 
 import type { BackupData } from '../domain/backup';
 import type { Day } from '../domain/day';
@@ -14,6 +14,7 @@ import { streaksQuery } from './streaksQuery';
 export class Repository {
   private listeners = new Set<() => void>();
   private version = 0;
+  private cache = new Map<string, unknown>();
 
   constructor(private readonly db: Database) {}
 
@@ -27,25 +28,35 @@ export class Repository {
   /** Cambia con cada escritura; sirve de instantánea para `useSyncExternalStore`. */
   getVersion = () => this.version;
 
+  /**
+   * Cada cambio hace que varias pantallas y los avisos pidan lo mismo: se lee una vez por versión. Lo
+   * devuelto se comparte, así que no se debe modificar.
+   */
+  private cached<T>(key: string, read: () => T): T {
+    if (!this.cache.has(key)) this.cache.set(key, read());
+    return this.cache.get(key) as T;
+  }
+
   private changed() {
     this.version += 1;
+    this.cache.clear();
     this.listeners.forEach((listener) => listener());
   }
 
   activeHabits(): Habit[] {
-    return this.db.select().from(habits).where(isNull(habits.archivedAt)).orderBy(asc(habits.sortOrder)).all();
+    return this.cached('active', () => this.allHabits().filter(({ archivedAt }) => archivedAt === null));
   }
 
   archivedHabits(): Habit[] {
-    return this.db.select().from(habits).where(isNotNull(habits.archivedAt)).orderBy(asc(habits.sortOrder)).all();
+    return this.cached('archived', () => this.allHabits().filter(({ archivedAt }) => archivedAt !== null));
   }
 
   allHabits(): Habit[] {
-    return this.db.select().from(habits).orderBy(asc(habits.sortOrder)).all();
+    return this.cached('all', () => this.db.select().from(habits).orderBy(asc(habits.sortOrder), asc(habits.id)).all());
   }
 
   habit(id: number): Habit | undefined {
-    return this.db.select().from(habits).where(eq(habits.id, id)).get();
+    return this.allHabits().find((habit) => habit.id === id);
   }
 
   createHabit(draft: HabitDraft, today: Day): number {
@@ -69,19 +80,43 @@ export class Repository {
     this.changed();
   }
 
-  restoreHabit(id: number) {
-    this.db.update(habits).set({ archivedAt: null }).where(eq(habits.id, id)).run();
+  /** Vuelve a la lista. Lo que pasó archivado queda como pausa, para que no cuente como fallos. */
+  restoreHabit(id: number, today: Day) {
+    const habit = this.habit(id);
+    if (!habit?.archivedAt) return;
+    const { archivedAt: from, pauses } = habit;
+    const changes = { archivedAt: null, pauses: today > from ? [...pauses, { from, to: today }] : pauses };
+    this.db.update(habits).set(changes).where(eq(habits.id, id)).run();
+    this.changed();
+  }
+
+  /** Sube (-1) o baja (1) un hábito un puesto entre los activos. Los archivados guardan su sitio. */
+  moveHabit(id: number, step: -1 | 1) {
+    const active = this.activeHabits();
+    const index = active.findIndex((habit) => habit.id === id);
+    const other = active[index + step];
+    if (index < 0 || !other) return;
+    const swap = new Map([[id, other], [other.id, active[index]]]);
+    this.db.transaction((tx) => {
+      this.allHabits()
+        .map((habit) => swap.get(habit.id) ?? habit)
+        .forEach((habit, i) => tx.update(habits).set({ sortOrder: i + 1 }).where(eq(habits.id, habit.id)).run());
+    });
     this.changed();
   }
 
   marks(): Marks {
-    return indexMarks(this.db.select({ habitId: entries.habitId, day: entries.day }).from(entries).all());
+    return this.cached('marks', () =>
+      indexMarks(this.db.select({ habitId: entries.habitId, day: entries.day }).from(entries).all()),
+    );
   }
 
   /** Racha de cada hábito. Los que no tienen ninguna no aparecen. */
   streaks(today: Day): Map<number, Streak> {
-    const rows = this.db.all<Streak & { habitId: number }>(streaksQuery(today, this.settings().firstWeekday));
-    return new Map(rows.map(({ habitId, current, best }) => [habitId, { current, best }]));
+    return this.cached(`streaks ${today}`, () => {
+      const rows = this.db.all<Streak & { habitId: number }>(streaksQuery(today, this.settings().firstWeekday));
+      return new Map(rows.map(({ habitId, current, best }) => [habitId, { current, best }]));
+    });
   }
 
   /** Marca el día o quita la marca. Devuelve si ha quedado marcado. */
@@ -97,8 +132,10 @@ export class Repository {
   }
 
   settings(): Settings {
-    const rows = this.db.select().from(settings).all();
-    return parseSettings(Object.fromEntries(rows.map(({ key, value }) => [key, parseJson(value)])));
+    return this.cached('settings', () => {
+      const rows = this.db.select().from(settings).all();
+      return parseSettings(Object.fromEntries(rows.map(({ key, value }) => [key, parseJson(value)])));
+    });
   }
 
   updateSettings(changes: Partial<Settings>) {

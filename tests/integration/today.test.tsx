@@ -132,6 +132,11 @@ it('edita y archiva un hábito desde su tarjeta', async () => {
 
   await fireEvent.press(await screen.findByLabelText(/^Leer, todos los días/));
   await fireEvent.press(await screen.findByRole('button', { name: 'Archivar hábito' }));
+  await pressButton('No archivar');
+  expect(repository.archivedHabits()).toHaveLength(0);
+  await pressButton('Archivar hábito');
+  expect(screen.getByText('¿Archivar «Leer»?')).toBeOnTheScreen();
+  await pressButton('Archivar');
   expect(await screen.findByText('Todavía no tienes hábitos')).toBeOnTheScreen();
   expect(repository.archivedHabits()).toHaveLength(1);
 });
@@ -174,6 +179,30 @@ it('crea un hábito mensual y sigue lo que lleva el mes', async () => {
   expect(screen.getByText('2 de 2 este mes · Llevas 1 mes en racha')).toBeOnTheScreen();
 });
 
+it('un hábito semanal dice cuánto lleva la semana que se está viendo', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft({ scheduleType: 'weekly', timesPerPeriod: 3 }), '2026-12-01');
+  for (const day of ['2026-12-19', '2026-12-20', '2026-12-22']) repository.toggleMark(id, day);
+  await renderApp(repository);
+  expect(screen.getByText('1 de 3 esta semana · Aún sin racha')).toBeOnTheScreen();
+  await press('Lectura, jueves 24, pendiente');
+  expect(screen.getByText('2 de 3 esta semana · Aún sin racha')).toBeOnTheScreen();
+  // Del jueves al domingo anterior.
+  for (let i = 0; i < 4; i++) await pressButton('Día anterior');
+  expect(screen.getByText('2 de 3 esa semana · Aún sin racha')).toBeOnTheScreen();
+});
+
+it('los días que pasó archivado se pueden marcar, pero no se dan por pendientes', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft(), '2026-12-01');
+  repository.archiveHabit(id, '2026-12-22');
+  repository.restoreHabit(id, '2026-12-24');
+  await renderApp(repository);
+  expect(screen.getByLabelText('Lectura, lunes 21, pendiente')).toBeEnabled();
+  await press('Lectura, miércoles 23, archivado');
+  expect(screen.getByLabelText('Lectura, miércoles 23, hecho')).toBeOnTheScreen();
+});
+
 it('al editar un hábito se puede activar, conservar y quitar su recordatorio', async () => {
   const { repository } = await openTestRepository();
   const id = repository.createHabit(draft(), '2026-12-24');
@@ -207,7 +236,7 @@ it('crea un hábito con recordatorio a su hora y programa el aviso', async () =>
   await press(/^Días concretos/);
   await fireEvent(screen.getByRole('switch', { name: 'Recordatorio' }), 'valueChange', true);
   await press(/^Recordatorio a las 09:00/);
-  await pressButton('Una hora menos');
+  await press('Las 08');
   await pressButton('Guardar');
   expect(screen.getByText('Medicación · L, X, V, a las 08:00')).toBeOnTheScreen();
   await pressButton('Crear hábito');

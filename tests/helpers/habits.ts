@@ -18,6 +18,7 @@ export const habit = (changes: Partial<Habit> = {}): Habit => ({
   sortOrder: 1,
   createdAt: '2026-12-01',
   archivedAt: null,
+  pauses: [],
   ...changes,
 });
 

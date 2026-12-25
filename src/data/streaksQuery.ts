@@ -6,8 +6,8 @@ import type { Day, Weekday } from '../domain/day';
  * Racha actual y mejor racha de cada hábito, como problema de *gaps and islands*.
  *
  * 1. `slots`: los huecos que el hábito debía llenar (días previstos, o semanas o meses si es
- *    periódico) desde su primera marca, con `done`. Hoy, la semana y el mes en curso solo entran
- *    si están hechos.
+ *    periódico) desde su primera marca, con `done`. Hoy, la semana y el mes en curso, y lo que
+ *    coincide con una pausa, solo entran si están hechos.
  * 2. `islands`: en una serie seguida de huecos hechos, el número de hueco menos el número de
  *    hecho es constante, así que esa resta identifica la serie.
  * 3. La racha actual es la serie que llega hasta el último hueco.
@@ -30,6 +30,10 @@ export const streaksQuery = (today: Day, firstWeekday: Weekday) => sql`
     UNION ALL
     SELECT 'monthly', day, date(day, 'start of month') FROM calendar
   ),
+  pause AS (
+    SELECT h.id AS habit_id, json_extract(p.value, '$.from') AS first_day, json_extract(p.value, '$.to') AS end_day
+    FROM habit h, json_each(h.pauses) p
+  ),
   slots AS (
     SELECT h.id AS habit_id, c.day AS slot, e.day IS NOT NULL AS done
     FROM habit h
@@ -37,16 +41,22 @@ export const streaksQuery = (today: Day, firstWeekday: Weekday) => sql`
     JOIN calendar c ON c.day >= b.first_day
     LEFT JOIN entry e ON e.habit_id = h.id AND e.day = c.day
     WHERE (h.schedule_type = 'daily' OR (h.schedule_type = 'days' AND instr(h.schedule_days, strftime('%w', c.day)) > 0))
-      AND (e.day IS NOT NULL OR c.day < ${today})
+      AND (e.day IS NOT NULL OR (c.day < ${today} AND NOT EXISTS (
+        SELECT 1 FROM pause x WHERE x.habit_id = h.id AND c.day >= x.first_day AND c.day < x.end_day
+      )))
     UNION ALL
-    SELECT h.id, p.start, count(e.day) >= h.times_per_period AS done
-    FROM habit h
-    JOIN bounds b ON b.habit_id = h.id
-    JOIN periods p ON p.type = h.schedule_type AND p.day >= b.first_day
-    LEFT JOIN entry e ON e.habit_id = h.id AND e.day = p.day
-    GROUP BY h.id, p.start
+    SELECT habit_id, slot, done FROM (
+      SELECT h.id AS habit_id, p.start AS slot, count(e.day) >= h.times_per_period AS done, max(p.day) AS last_day
+      FROM habit h
+      JOIN bounds b ON b.habit_id = h.id
+      JOIN periods p ON p.type = h.schedule_type AND p.day >= b.first_day
+      LEFT JOIN entry e ON e.habit_id = h.id AND e.day = p.day
+      GROUP BY h.id, p.start
+    ) q
     -- El periodo en curso es el único que contiene el día de hoy.
-    HAVING done OR max(p.day) < ${today}
+    WHERE done OR (last_day < ${today} AND NOT EXISTS (
+      SELECT 1 FROM pause x WHERE x.habit_id = q.habit_id AND x.first_day <= q.last_day AND x.end_day > q.slot
+    ))
   ),
   numbered AS (
     SELECT habit_id, done, ROW_NUMBER() OVER (PARTITION BY habit_id ORDER BY slot) AS n FROM slots

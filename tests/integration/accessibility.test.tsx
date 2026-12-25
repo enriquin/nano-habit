@@ -14,7 +14,7 @@ afterEach(() => jest.useRealTimers());
 const textOf = (node: TestInstance | string): string =>
   typeof node === 'string' ? node : (node.props.accessibilityLabel ?? node.props['aria-label'] ?? node.children.map(textOf).join(' '));
 
-it.each(['/', '/stats', '/settings', '/archived', '/habit/new', '/habit/1'])(
+it.each(['/', '/stats', '/settings', '/archived', '/order', '/habit/new', '/habit/1'])(
   'en %s todos los controles tienen nombre y hay un encabezado',
   async (url) => {
     const { repository } = await openTestRepository();

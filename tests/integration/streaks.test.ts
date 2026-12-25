@@ -1,4 +1,5 @@
 import { addDays } from '@/domain/day';
+import { isPaused } from '@/domain/habit';
 import { habitStreak, NO_STREAK } from '@/domain/streaks';
 
 import { openTestRepository } from '../helpers/database';
@@ -30,11 +31,21 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed))('las rachas en SQL coinci
     draft({ scheduleType: 'monthly', timesPerPeriod: 20 }),
   ].map((habitDraft) => repository.createHabit(habitDraft, START));
   repository.updateSettings({ firstWeekday: Math.floor(next() * 7) });
+  // La mitad pasa una temporada archivada, a veces corta y a veces de más de un mes.
+  for (const id of ids.filter((_, i) => i % 2 === seed % 2)) {
+    const from = Math.floor(next() * 90);
+    repository.archiveHabit(id, addDays(START, from));
+    repository.restoreHabit(id, addDays(START, from + 1 + Math.floor(next() * 50)));
+  }
 
   const density = 0.5 + next() * 0.45;
   // Cruza el cambio de hora de octubre y el fin de año.
   for (let i = 0; i < 130; i++) {
-    for (const id of ids) if (next() < density) repository.toggleMark(id, addDays(START, i));
+    const day = addDays(START, i);
+    for (const id of ids) {
+      const paused = isPaused(repository.habit(id)!, day);
+      if (next() < (paused ? 0.1 : density)) repository.toggleMark(id, day);
+    }
   }
 
   const { firstWeekday } = repository.settings();

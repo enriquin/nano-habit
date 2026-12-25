@@ -36,7 +36,7 @@ En las tres opciones el widget se escribe en nativo, así que deciden el lenguaj
 | Navegación | Expo Router |
 | Datos | SQLite (`expo-sqlite`) + Drizzle ORM (migraciones tipadas) |
 | Avisos | `expo-notifications` |
-| UI | Reanimated, Gesture Handler, Skia (gráficas y mapa de calor), `expo-haptics` |
+| UI | Reanimated, Gesture Handler, `expo-haptics`. El mapa de calor son vistas normales |
 | Tests | Jest: unitarios sobre el dominio e integración sobre SQLite real y las rutas de la app |
 | Builds | EAS Build, con development build desde el principio |
 
@@ -68,14 +68,15 @@ docs/
 
 ```
 Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_period,
-         reminder_time, sort_order, created_at, archived_at)
+         reminder_time, sort_order, created_at, archived_at, pauses)
 Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note)   -- UNIQUE(habit_id, day)
 Setting (key, value)
 ```
 
 - **Fecha local, no timestamp**: `day` se guarda como fecha local en texto. Con timestamps UTC,
   un viaje o un cambio de hora mueve las marcas de día.
-- **Archivar, no borrar**: `archived_at` conserva el histórico para las estadísticas.
+- **Archivar, no borrar**: `archived_at` conserva el histórico para las estadísticas. Al restaurar, el
+  tiempo archivado se guarda en `pauses` (JSON) para que esos días no cuenten como fallos.
 - **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`),
   `weekly` y `monthly` (un mínimo de veces por semana o por mes, en `times_per_period`). Siempre se
   registra igual, marcando el día; la periodicidad solo cambia cómo se calcula.
@@ -141,6 +142,13 @@ Restricciones:
   `SCHEDULE_EXACT_ALARM`, que concede el usuario desde Ajustes, y no `USE_EXACT_ALARM`, que Google
   reserva a relojes y calendarios. Sin él, la app dice «hacia las 22:00».
 - Algunos fabricantes de Android (Xiaomi, Huawei) retrasan o eliminan alarmas.
+- **Zona horaria**: iOS recibe la fecha por partes y avisa a la hora local de donde se esté. Android solo
+  admite un instante: los avisos se corrigen al volver a abrir la app. Hermes guarda la zona con la que
+  arrancó, así que la app se reinicia sola si al volver a ella la zona ha cambiado.
+- **Al actualizar `expo-notifications`** hay que instalar la versión nueva sobre la anterior y comprobar que
+  los avisos siguen. En Android se guardan como objetos de Java, y si cambia la clase
+  `ChannelAwareTrigger`, que no fija su `serialVersionUID`, no se pueden leer hasta abrir la app.
+  Pasa también entre un APK `development` y uno `preview`.
 
 ### Informes de fallos
 
@@ -173,14 +181,14 @@ Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXS
 
 1. **Hoy**: saludo con el nombre (hasta 20 letras; se pide al estrenar la app), una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
    progreso del día y una tarjeta que anticipa el aviso de las 22:00. Abajo, unas flechas fijas pasan de un día a otro para corregir hasta hace 7 días.
-2. **Estadísticas**: racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
+2. **Estadísticas**: vistas Resumen y Grid. El resumen lleva racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
    porcentaje por hábito. La vista Grid es una tabla de solo lectura con días en filas y hábitos en
    columnas.
 3. **Nuevo hábito** (wizard de 2 pasos):
    - Paso 1: nombre con sugerencias, icono y color.
    - Paso 2: frecuencia, recordatorio a una hora y resumen.
 4. **Ajustes**: nombre, los dos avisos y su hora, tema, primer día de la semana, copia de seguridad,
-   exportar/importar y hábitos archivados.
+   exportar/importar, orden de los hábitos y hábitos archivados (al archivar se pide confirmación).
 
 Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
 
@@ -209,12 +217,12 @@ dispositivos reales lo que un test no puede demostrar:
 
 - [ ] **Auditar todas las librerías y simplificar lo que se pueda.** Para cada dependencia: dónde se
   usa, si es imprescindible, si otra ya instalada hace lo mismo, y cuánto añade al tamaño de la app
-  y al tiempo de compilación. Empezar por las que compilan C++ (Skia, Reanimated y Worklets), que
+  y al tiempo de compilación. Empezar por las que compilan C++ (Reanimated y Worklets), que
   son las que más alargan la compilación. Hecho cuando cada librería que quede tenga un motivo, los
   tests pasen y se haya comparado el tamaño y el tiempo de compilación de antes y después.
-  - Primera candidata: Skia, que solo se usa para los cuadros de `src/ui/Heatmap.tsx`.
-  - Reanimated solo se usa directamente en `DayCell.tsx` y `ProgressBar.tsx`; falta ver si otra
-    librería lo necesita.
+  - Hecho: fuera Skia, que solo pintaba el mapa de calor, y 19 pesos de fuentes que no se usaban.
+  - Reanimated solo se usa directamente en `DayCell.tsx` y `ProgressBar.tsx`, pero `expo-router` y
+    `expo-observe` dependen de él: quitarlo no ahorraría nada.
 
 ## 9. Widget (pospuesto)
 
@@ -237,6 +245,7 @@ cambiar una regla no afecta a las pantallas.
 | Racha, hábito diario o de días concretos | Días previstos seguidos con marca; los días que no tocan ni suman ni rompen |
 | Racha, hábito semanal | Semanas seguidas que llegan al mínimo. La semana empieza en el día elegido en Ajustes |
 | Racha, hábito mensual | Meses naturales seguidos que llegan al mínimo |
+| Tiempo archivado | No rompe la racha ni baja el cumplimiento: ni esos días, ni en la racha las semanas o meses que los contienen. Si se marcan, suman |
 | Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |
 | Lo que aún se puede cumplir | Hoy, la semana y el mes en curso nunca rompen una racha ni bajan el cumplimiento |
 | Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito. Las marcas anteriores a su creación suman, pero los demás días previos no son fallos. Los mensuales cuentan los meses completos que tocan ese periodo |

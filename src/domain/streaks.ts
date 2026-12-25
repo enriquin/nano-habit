@@ -1,5 +1,5 @@
 import { addDays, type Day, type Weekday } from './day';
-import { activeDays, countIn, daysOf, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
+import { activeDays, countIn, daysOf, isPaused, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
 
 /**
  * Definición de racha:
@@ -8,6 +8,7 @@ import { activeDays, countIn, daysOf, isPeriodic, isScheduled, periodOf, startOf
  *   ni suman ni rompen.
  * - Hábito semanal o mensual: semanas o meses seguidos que llegan a su mínimo de veces.
  * - Lo que aún se puede cumplir (hoy, o la semana o el mes en curso) nunca rompe la racha.
+ * - El tiempo que pasó archivado tampoco: ni esos días, ni las semanas o meses que los contienen.
  */
 export type Streak = { current: number; best: number };
 
@@ -39,12 +40,12 @@ export function habitStreak(habit: Habit, marks: Marks, today: Day, firstWeekday
   if (isPeriodic(habit.scheduleType)) {
     for (const period of periodsBetween(habit.scheduleType, start, today, firstWeekday)) {
       const done = countIn(period, habit, marks) >= habit.timesPerPeriod;
-      if (done || !period.includes(today)) results.push(done);
+      if (done || !(period.includes(today) || period.some((day) => isPaused(habit, day)))) results.push(done);
     }
   } else {
     for (let day = start; day <= today; day = addDays(day, 1)) {
       const done = days.has(day);
-      if (isScheduled(habit, day) && (done || day < today)) results.push(done);
+      if (isScheduled(habit, day) && (done || (day < today && !isPaused(habit, day)))) results.push(done);
     }
   }
   return longestRun(results);

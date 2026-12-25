@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/ui/Icon';
@@ -14,19 +15,22 @@ const tabs: { name: string; title: string; icon: UiIconKey }[] = [
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
+  // La barra tiene una altura fija: el texto crece solo hasta donde cabe.
+  const labelSize = 11 * Math.min(useWindowDimensions().fontScale, 1.4);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.accentText,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { 
+        tabBarStyle: {
           height: 62 + bottom,
           paddingTop: 6,
           backgroundColor: colors.tabBar,
           borderTopColor: colors.divider,
         },
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
+        tabBarAllowFontScaling: false,
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: labelSize },
       }}>
       {tabs.map(({ name, title, icon }, index) => (
         <Tabs.Screen

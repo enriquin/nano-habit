@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
   panel: {
     marginTop: 'auto',
-    maxHeight: '75%',
+    maxHeight: '85%',
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',

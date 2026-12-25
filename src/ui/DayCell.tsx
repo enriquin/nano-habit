@@ -16,18 +16,18 @@ type Props = {
   selected: boolean;
   marked: boolean;
   scheduled: boolean;
-  /** El hábito aún no existía: se puede marcar, pero dejarlo vacío no es un fallo. */
-  beforeStart: boolean;
+  /** Por qué dejarlo vacío no es un fallo, aunque se pueda marcar: aún no existía o estaba archivado. */
+  excuse?: string;
   onToggle: () => void;
 };
 
-export function DayCell({ habitName, color, day, today, selected, marked, scheduled, beforeStart, onToggle }: Props) {
+export function DayCell({ habitName, color, day, today, selected, marked, scheduled, excuse, onToggle }: Props) {
   const { colors, scheme } = useTheme();
   const future = day > today;
   // Una marca en un día que ya no toca (se cambió la frecuencia) se tiene que poder quitar.
   const locked = day < firstEditableDay(today);
   const disabled = locked || (!marked && (future || !scheduled));
-  const state = marked ? 'hecho' : future ? 'día futuro' : !scheduled ? 'no toca' : locked ? 'sin marcar' : beforeStart ? 'antes de empezar' : 'pendiente';
+  const state = marked ? 'hecho' : future ? 'día futuro' : !scheduled ? 'no toca' : locked ? 'sin marcar' : (excuse ?? 'pendiente');
   const status = locked ? `${state}, ya no se puede cambiar` : state;
 
   const ink = inkFor(color, scheme);
@@ -51,14 +51,14 @@ export function DayCell({ habitName, color, day, today, selected, marked, schedu
       onPress={onToggle}
       style={[
         styles.cell,
-        { backgroundColor: disabled || beforeStart ? 'transparent' : colors.surfaceRaised },
-        beforeStart && !marked && !disabled && { borderWidth: 1, borderColor: colors.border },
+        { backgroundColor: disabled || excuse ? 'transparent' : colors.surfaceRaised },
+        excuse && !marked && !disabled && { borderWidth: 1, borderColor: colors.border },
         disabled && { borderWidth: 1, borderStyle: 'dashed', borderColor: scheduled ? colors.border : 'transparent' },
         // En claro, el relleno apenas contrasta con una celda vacía: el borde lo deja claro sin depender del tono.
         marked && scheme === 'light' && { borderWidth: 2, borderColor: ink },
       ]}>
       <Animated.View style={[styles.fill, { backgroundColor: color }, fill]} />
-      <Text variant="strong" color={marked ? 'onAccent' : disabled ? 'textDisabled' : 'text'} style={styles.number}>
+      <Text variant="strong" maxFontSizeMultiplier={1.4} color={marked ? 'onAccent' : disabled ? 'textDisabled' : 'text'} style={styles.number}>
         {dayOfMonth(day)}
       </Text>
       {selected && <View style={[styles.selected, { backgroundColor: marked ? colors.onAccent : ink }]} />}

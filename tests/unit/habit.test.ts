@@ -48,6 +48,15 @@ describe('frecuencia', () => {
     expect(['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'].map(isActive)).toEqual([false, true, false, true]);
   });
 
+  it('los días que pasó archivado no se piden, pero si se marcan cuentan', () => {
+    const h = habit({ pauses: [{ from: '2026-12-20', to: '2026-12-23' }] });
+    const marks = marksOf({ 1: ['2026-12-21'] });
+    const isActive = activeDays(h, marks);
+    expect(['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'].map(isActive)).toEqual([true, false, true, false, true]);
+    expect(isPending(h, marks, '2026-12-22', MONDAY)).toBe(false);
+    expect(isPending(h, marks, '2026-12-23', MONDAY)).toBe(true);
+  });
+
   it('empieza antes si se marcaron días anteriores a su creación', () => {
     const h = habit({ createdAt: '2026-12-22' });
     expect(startOf(h, marksOf({ 1: ['2026-12-20', '2026-12-23'] }))).toBe('2026-12-20');

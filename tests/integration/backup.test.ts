@@ -17,6 +17,8 @@ async function populated() {
   // Más filas de las que caben en una sola inserción.
   for (let i = 0; i < 700; i++) repository.toggleMark(daily, addDays(TODAY, -i));
   repository.toggleMark(days, TODAY);
+  repository.archiveHabit(days, '2026-12-01');
+  repository.restoreHabit(days, '2026-12-10');
   repository.archiveHabit(days, TODAY);
   repository.updateSettings({ theme: 'light', firstWeekday: 0, nightTime: '21:30' });
   return repository;

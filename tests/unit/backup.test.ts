@@ -6,7 +6,7 @@ import { habit } from '../helpers/habits';
 const data: BackupData = {
   habits: [
     habit({ id: 1, name: 'Leer; "mucho"', reminderTime: '08:30' }),
-    habit({ id: 7, name: 'Correr', scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20' }),
+    habit({ id: 7, name: 'Correr', scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20', pauses: [{ from: '2026-12-03', to: '2026-12-10' }] }),
   ],
   entries: [
     { habitId: 7, day: '2026-12-02', value: 1, note: null },
@@ -48,6 +48,8 @@ it.each<[string, (raw: any) => void]>([
   ['días concretos sin días', (raw) => (raw.habits[1].scheduleDays = [])],
   ['día de la semana imposible', (raw) => (raw.habits[1].scheduleDays = [7])],
   ['hora imposible', (raw) => (raw.habits[0].reminderTime = '25:00')],
+  ['pausa al revés', (raw) => (raw.habits[1].pauses = [{ from: '2026-12-10', to: '2026-12-03' }])],
+  ['pausas que no son una lista', (raw) => (raw.habits[1].pauses = 'no')],
   ['fecha imposible', (raw) => (raw.entries[0].day = '2026-02-30')],
   ['marca sin hábito', (raw) => (raw.entries[0].habitId = 99)],
   ['marca repetida', (raw) => raw.entries.push(raw.entries[0])],
@@ -63,9 +65,20 @@ it('lee las copias de la versión 1, con otro nombre para las veces', () => {
     item.timesPerWeek = item.timesPerPeriod;
     delete item.timesPerPeriod;
     delete item.reminderTime;
+    delete item.pauses;
   }
-  // Entonces los hábitos no tenían hora propia.
-  expect(parseBackup(JSON.stringify(raw))).toEqual({ ...data, habits: data.habits.map((item) => ({ ...item, reminderTime: null })) });
+  // Entonces los hábitos no tenían hora propia ni pausas.
+  expect(parseBackup(JSON.stringify(raw))).toEqual({
+    ...data,
+    habits: data.habits.map((item) => ({ ...item, reminderTime: null, pauses: [] })),
+  });
+});
+
+it('lee las copias de la versión 3, sin pausas', () => {
+  const raw = JSON.parse(toJson(data, now));
+  raw.version = 3;
+  for (const item of raw.habits) delete item.pauses;
+  expect(parseBackup(JSON.stringify(raw))).toEqual({ ...data, habits: data.habits.map((item) => ({ ...item, pauses: [] })) });
 });
 
 it('unos ajustes que faltan o no valen no impiden importar', () => {

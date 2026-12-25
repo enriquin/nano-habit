@@ -166,6 +166,7 @@ export default function SettingsScreen() {
           value={firstWeekdays.find(({ value }) => value === settings.firstWeekday)?.label}
           onPress={() => choose('firstWeekday', 'Primer día de la semana', firstWeekdays)}
         />
+        <Row label="Orden de los hábitos" onPress={() => router.push('/order')} />
       </Section>
 
       <Section title="Datos">

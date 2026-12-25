@@ -73,10 +73,10 @@ function Month({ habits, rows, today }: { habits: Habit[]; rows: GridRow[]; toda
           <View style={styles.head} />
           {rows.map(({ day, cells }) => (
             <View key={day} accessible accessibilityLabel={describeRow(day, cells, habits)} style={[styles.row, styles.day, weekend(day)]}>
-              <Text variant="caption" color="textMuted" style={styles.letter}>
+              <Text variant="caption" color="textMuted" maxFontSizeMultiplier={1.3} style={styles.letter}>
                 {weekdayLetters[weekdayOf(day)]}
               </Text>
-              <Text variant="label" color={day === today ? 'accentText' : 'text'}>
+              <Text variant="label" maxFontSizeMultiplier={1.3} color={day === today ? 'accentText' : 'text'}>
                 {dayOfMonth(day)}
               </Text>
             </View>
@@ -127,8 +127,8 @@ const styles = StyleSheet.create({
   table: { flexDirection: 'row' },
   head: { height: 28 },
   row: { height: CELL + GAP, flexDirection: 'row', alignItems: 'center' },
-  day: { width: 48, gap: 6, paddingLeft: 4 },
-  letter: { width: 14, textAlign: 'center' },
+  day: { width: 52, gap: 6, paddingLeft: 4 },
+  letter: { width: 16, textAlign: 'center' },
   columns: { flexGrow: 1 },
   cells: { flexDirection: 'row', alignItems: 'center', gap: GAP },
   cell: { width: CELL, height: CELL, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },

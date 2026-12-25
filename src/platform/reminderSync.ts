@@ -8,8 +8,8 @@ import type { ReminderPort } from './reminderPort';
  * Mantiene las notificaciones programadas al día con la base de datos.
  *
  * Una notificación local no puede evaluar condiciones al dispararse, así que se replanifica todo
- * en cada cambio, y se programa lo que sea distinto. Los cambios que llegan mientras se está programando se agrupan en una sola
- * pasada posterior, que lee el estado más reciente.
+ * en cada cambio, y se programa lo que sea distinto. Los cambios que llegan mientras se está
+ * programando se agrupan en una sola pasada posterior, que lee el estado más reciente.
  */
 export class ReminderSync {
   private stale = false;

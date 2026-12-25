@@ -1,5 +1,5 @@
 import { isValidDay, isValidTime, type Day } from './day';
-import { isValidName, isValidSchedule, type Habit } from './habit';
+import { isValidName, isValidSchedule, type Habit, type Pause } from './habit';
 import { parseSettings, type Settings } from './settings';
 
 export type Entry = { habitId: number; day: Day; value: number; note: string | null };
@@ -7,7 +7,7 @@ export type Entry = { habitId: number; day: Day; value: number; note: string | n
 export type BackupData = { habits: Habit[]; entries: Entry[]; settings: Settings };
 
 const APP = 'nano-habit';
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 export const toJson = (data: BackupData, exportedAt: Date): string =>
   JSON.stringify({ app: APP, version: BACKUP_VERSION, exportedAt: exportedAt.toISOString(), ...data }, null, 2);
@@ -65,6 +65,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
 
+const isPause = (value: unknown): value is Pause =>
+  isRecord(value) && isValidDay(value.from) && isValidDay(value.to) && value.from < value.to;
+
 function parseHabit(raw: unknown): Habit {
   if (isRecord(raw)) {
     const { id, name, icon, color, scheduleType, scheduleDays, sortOrder, createdAt, archivedAt } = raw;
@@ -72,6 +75,8 @@ function parseHabit(raw: unknown): Habit {
     const timesPerPeriod = raw.timesPerPeriod ?? raw.timesPerWeek;
     // Hasta la versión 2 los hábitos no tenían hora propia.
     const reminderTime = raw.reminderTime ?? null;
+    // Hasta la versión 3 no se guardaba cuándo había estado archivado.
+    const pauses = raw.pauses ?? [];
     if (
       isId(id) &&
       typeof name === 'string' &&
@@ -87,10 +92,13 @@ function parseHabit(raw: unknown): Habit {
       Number.isInteger(timesPerPeriod) &&
       Number.isInteger(sortOrder) &&
       isValidDay(createdAt) &&
-      (archivedAt === null || isValidDay(archivedAt))
+      (archivedAt === null || isValidDay(archivedAt)) &&
+      Array.isArray(pauses) &&
+      pauses.every(isPause)
     ) {
       const habit: Habit = {
         id, name, icon, color, scheduleType, scheduleDays, reminderTime, createdAt, archivedAt,
+        pauses: pauses.map(({ from, to }) => ({ from, to })),
         timesPerPeriod: timesPerPeriod as number,
         sortOrder: sortOrder as number,
       };

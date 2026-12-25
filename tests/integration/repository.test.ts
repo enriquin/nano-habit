@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { defaultSettings } from '@/domain/settings';
+import { compliance } from '@/domain/stats';
+import { overallStreak } from '@/domain/streaks';
 
 import { openTestRepository } from '../helpers/database';
 import { draft } from '../helpers/habits';
@@ -46,8 +48,56 @@ it('archivar conserva el histórico y restaurar lo recupera', async () => {
   expect(repository.archivedHabits()).toMatchObject([{ id, archivedAt: TODAY }]);
   expect(repository.marks().get(id)?.size).toBe(1);
 
-  repository.restoreHabit(id);
-  expect(repository.activeHabits()).toMatchObject([{ id, archivedAt: null }]);
+  // El mismo día no ha habido pausa; después, sí.
+  repository.restoreHabit(id, TODAY);
+  expect(repository.activeHabits()).toMatchObject([{ id, archivedAt: null, pauses: [] }]);
+  repository.archiveHabit(id, TODAY);
+  repository.restoreHabit(id, '2027-01-10');
+  expect(repository.habit(id)).toMatchObject({ archivedAt: null, pauses: [{ from: TODAY, to: '2027-01-10' }] });
+});
+
+it('restaurar no rompe la racha ni baja el cumplimiento', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft(), '2026-12-01');
+  for (const day of ['2026-12-01', '2026-12-02', '2026-12-20', '2026-12-21']) repository.toggleMark(id, day);
+  repository.archiveHabit(id, '2026-12-03');
+  repository.restoreHabit(id, '2026-12-20');
+
+  const today = '2026-12-21';
+  const habits = repository.allHabits();
+  expect(repository.streaks(today).get(id)).toEqual({ current: 4, best: 4 });
+  expect(overallStreak(habits, repository.marks(), today, 1)).toEqual({ current: 4, best: 4 });
+  expect(compliance(habits[0], repository.marks(), today, 1, 16)).toEqual({ done: 4, expected: 4 });
+});
+
+it('ordena los activos y deja en su sitio los archivados', async () => {
+  const { repository } = await openTestRepository();
+  const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((name) => repository.createHabit(draft({ name }), TODAY));
+  repository.archiveHabit(b, TODAY);
+  const names = () => repository.allHabits().map(({ name }) => name).join('');
+
+  repository.moveHabit(c, -1);
+  expect(names()).toBe('CBAD');
+  repository.moveHabit(a, 1);
+  expect(names()).toBe('CBDA');
+  // En los extremos no hay a dónde ir, y un archivado no se mueve.
+  repository.moveHabit(c, -1);
+  repository.moveHabit(a, 1);
+  repository.moveHabit(b, 1);
+  expect(names()).toBe('CBDA');
+  expect(repository.activeHabits().map(({ id }) => id)).toEqual([c, d, a]);
+});
+
+it('entre dos escrituras lee una sola vez, y después de cada una vuelve a leer', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft(), TODAY);
+  const before = repository.marks();
+  expect(repository.marks()).toBe(before);
+  repository.toggleMark(id, TODAY);
+  expect(before.size).toBe(0);
+  expect(repository.marks().get(id)).toEqual(new Set([TODAY]));
+  expect(repository.streaks(TODAY).get(id)?.current).toBe(1);
+  expect(repository.streaks('2026-12-26').get(id)?.current).toBe(0);
 });
 
 it('guarda los ajustes por separado y tolera valores corruptos', async () => {
