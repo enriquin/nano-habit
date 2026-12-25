@@ -65,7 +65,7 @@ npm run check       # tipos, lint y todos los tests
 npm run web         # vista rápida en el navegador, sin avisos
 ```
 
-Las notificaciones y Skia necesitan una *development build*; con Expo Go no basta:
+Las notificaciones necesitan una *development build*; con Expo Go no basta:
 
 ```bash
 npx eas-cli login
@@ -94,6 +94,9 @@ Console. Antes del primero hay que:
 2. Subir a mano el primer AAB: Google no admite que el primero llegue por su API.
 3. Crear una cuenta de servicio con acceso a la app y guardar su clave JSON en Expo con
    `npx eas-cli credentials --platform android`. La clave no debe entrar en el repositorio.
+
+El despliegue automático (GitHub Actions, Google Play y TestFlight) está en
+[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 La versión visible (`1.0.0`) se cambia en `app.json`. La clave de firma la guarda Expo.
 
@@ -142,7 +145,7 @@ Si cambias `src/data/schema.ts`, genera la migración con `npm run db:generate`.
 | Navegación | Expo Router |
 | Datos | SQLite (`expo-sqlite`) + Drizzle ORM |
 | Avisos | `expo-notifications` (notificaciones locales) |
-| UI | Reanimated, Gesture Handler, Skia, `expo-haptics` |
+| UI | Reanimated, Gesture Handler, `expo-haptics` |
 | Tests | Jest, Testing Library y SQLite real con `better-sqlite3` |
 | Builds | EAS Build, en sus servidores o en local |
 

@@ -1,0 +1,95 @@
+name: Release iOS (TestFlight)
+
+# Compila en los servidores de Expo (consume 1 de las 15 builds iOS gratuitas al mes del plan Free)
+# y, si se marca, la envía a TestFlight con --auto-submit. El job termina al encolar la build
+# (--no-wait); la build, el envío y el .ipa se siguen en expo.dev.
+#
+# Se lanza a mano desde la pestaña Actions o al publicar un tag v* (p. ej. v1.0.0).
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Enviar a TestFlight tras compilar
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-ios
+  cancel-in-progress: false
+
+env:
+  # En un push de tag no hay inputs: se compila y se envía.
+  SUBMIT: ${{ github.event_name == 'push' || inputs.submit }}
+
+jobs:
+  checks:
+    name: Lint, typecheck y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+  ios:
+    name: iOS (build en Expo + submit)
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Falta el secreto EXPO_TOKEN en el repositorio. Consulta docs/DESPLIEGUE.md"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - name: Comprobar ascAppId
+        if: ${{ env.SUBMIT == 'true' }}
+        run: |
+          if ! jq -e '.submit.production.ios.ascAppId' eas.json > /dev/null; then
+            echo "::error::Falta submit.production.ios.ascAppId en eas.json. Consulta docs/DESPLIEGUE.md"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Configurar Expo y EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # --no-wait: el job termina al encolar la build; la build y el envío siguen en expo.dev
+      # sin gastar minutos de GitHub mientras se espera la cola del plan Free.
+      - name: Compilar en Expo (y enviar a TestFlight)
+        run: >
+          eas build
+          --platform ios
+          --profile production
+          --non-interactive
+          --no-wait
+          ${{ env.SUBMIT == 'true' && '--auto-submit' || '' }}
