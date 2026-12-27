@@ -1,9 +1,13 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
+import { markFeedback } from '@/platform/haptics';
+
 import { renderApp } from '../helpers/app';
 import { openTestRepository } from '../helpers/database';
 import { draft } from '../helpers/habits';
 import { fakePort } from '../helpers/reminders';
+
+jest.mock('@/platform/haptics', () => ({ markFeedback: jest.fn() }));
 
 // Jueves 24 de diciembre de 2026, a mediodía.
 beforeEach(() => {
@@ -12,6 +16,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.clearAllMocks();
 });
 
 const press = (label: string | RegExp) => fireEvent.press(screen.getByLabelText(label));
@@ -114,6 +119,53 @@ describe('flechas de día', () => {
     const { repository } = await openTestRepository();
     await renderApp(repository);
     expect(screen.queryByRole('button', { name: 'Día anterior' })).toBeNull();
+  });
+});
+
+describe('vista de iconos', () => {
+  it('marca el día que se está viendo, vibra y se recuerda al reiniciar', async () => {
+    const { repository } = await openTestRepository();
+    const id = repository.createHabit(draft(), '2026-12-01');
+    await renderApp(repository);
+    await press('Lectura, martes 22, pendiente');
+    expect(markFeedback).toHaveBeenLastCalledWith(true);
+
+    await pressButton('Ver solo los iconos');
+    expect(screen.queryByLabelText('Lectura, martes 22, hecho')).toBeNull();
+    await press('Lectura, jueves 24, pendiente');
+    expect(screen.getByText('1 de 1 hábito hoy')).toBeOnTheScreen();
+    await press('Lectura, jueves 24, hecho');
+    expect(markFeedback).toHaveBeenLastCalledWith(false);
+    await pressButton('Día anterior');
+    await press('Lectura, miércoles 23, pendiente');
+    expect(markFeedback).toHaveBeenCalledTimes(4);
+    expect(repository.marks().get(id)).toEqual(new Set(['2026-12-22', '2026-12-23']));
+
+    await screen.unmount();
+    await renderApp(repository);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    await pressButton('Ver la semana');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    expect(repository.settings().todayView).toBe('week');
+  });
+
+  it('un hábito que no toca no se puede marcar, pero sí editar con una pulsación larga', async () => {
+    const { repository } = await openTestRepository();
+    repository.updateSettings({ todayView: 'icons' });
+    const id = repository.createHabit(draft({ scheduleType: 'days', scheduleDays: [1] }), '2026-12-01');
+    await renderApp(repository);
+    const tile = screen.getByLabelText('Lectura, jueves 24, no toca');
+    expect(tile).toBeDisabled();
+    await fireEvent.press(tile);
+    expect(repository.marks().get(id)).toBeUndefined();
+    await fireEvent(tile, 'longPress');
+    expect(await screen.findByLabelText('Nombre')).toBeOnTheScreen();
+  });
+
+  it('no se ofrece si aún no hay hábitos', async () => {
+    const { repository } = await openTestRepository();
+    await renderApp(repository);
+    expect(screen.queryByRole('button', { name: 'Ver solo los iconos' })).toBeNull();
   });
 });
 

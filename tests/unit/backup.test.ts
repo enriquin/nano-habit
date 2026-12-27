@@ -1,12 +1,14 @@
 import { BACKUP_VERSION, BackupError, parseBackup, toCsv, toJson, type BackupData } from '@/domain/backup';
 import { defaultSettings } from '@/domain/settings';
 
+import { parseBackup as parseWith100 } from '../fixtures/lector-1.0.0';
 import { habit } from '../helpers/habits';
 
 const data: BackupData = {
+  groups: [{ id: 3, name: 'Deporte', icon: 'dumbbell', color: '#FFA24C' }],
   habits: [
     habit({ id: 1, name: 'Leer; "mucho"', reminderTime: '08:30' }),
-    habit({ id: 7, name: 'Correr', scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20', pauses: [{ from: '2026-12-03', to: '2026-12-10' }] }),
+    habit({ id: 7, name: 'Correr', groupId: 3, scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20', pauses: [{ from: '2026-12-03', to: '2026-12-10' }] }),
   ],
   entries: [
     { habitId: 7, day: '2026-12-02', value: 1, note: null },
@@ -53,6 +55,8 @@ it.each<[string, (raw: any) => void]>([
   ['fecha imposible', (raw) => (raw.entries[0].day = '2026-02-30')],
   ['marca sin hábito', (raw) => (raw.entries[0].habitId = 99)],
   ['marca repetida', (raw) => raw.entries.push(raw.entries[0])],
+  ['grupo repetido', (raw) => raw.groups.push(raw.groups[0])],
+  ['grupo sin nombre', (raw) => (raw.groups[0].name = '')],
   ['valor no numérico', (raw) => (raw.entries[0].value = '1')],
 ])('rechaza una copia con %s', (_, change) => {
   expect(errorAfter(change)).not.toBe('sin error');
@@ -81,10 +85,40 @@ it('lee las copias de la versión 3, sin pausas', () => {
   expect(parseBackup(JSON.stringify(raw))).toEqual({ ...data, habits: data.habits.map((item) => ({ ...item, pauses: [] })) });
 });
 
+it('lee las copias de la 1.0.0, sin grupos', () => {
+  const raw = JSON.parse(toJson(data, now));
+  delete raw.groups;
+  for (const item of raw.habits) delete item.groupId;
+  expect(parseBackup(JSON.stringify(raw))).toEqual({
+    ...data,
+    groups: [],
+    habits: data.habits.map((item) => ({ ...item, groupId: null })),
+  });
+});
+
+it('un hábito cuyo grupo no está en la copia queda suelto', () => {
+  const raw = JSON.parse(toJson(data, now));
+  raw.groups = [];
+  expect(parseBackup(JSON.stringify(raw)).habits.map(({ groupId }) => groupId)).toEqual([null, null]);
+});
+
 it('unos ajustes que faltan o no valen no impiden importar', () => {
   const raw = JSON.parse(toJson(data, now));
   delete raw.settings;
-  expect(parseBackup(JSON.stringify(raw)).settings).toEqual(defaultSettings);
+  const { todayView: _, ...expected } = defaultSettings;
+  expect(parseBackup(JSON.stringify(raw)).settings).toEqual(expected);
+});
+
+it('la 1.0.0 puede leer lo que exporta esta versión, con todos los hábitos y marcas', () => {
+  const raw = JSON.parse(toJson({ ...data, settings: { ...data.settings, todayView: 'icons' } }, now));
+  // Un campo que la 1.0.0 no conoce, como los que se añadan más adelante, no le impide importar.
+  raw.campoNuevo = [{ id: 1 }];
+  raw.habits[0].campoNuevo = 1;
+  const { habits, entries } = parseWith100(JSON.stringify(raw));
+  expect({ habits, entries }).toEqual({
+    habits: data.habits.map(({ groupId: _, ...item }) => item),
+    entries: data.entries,
+  });
 });
 
 it('el CSV va ordenado y escapa separadores, comillas y saltos de línea', () => {

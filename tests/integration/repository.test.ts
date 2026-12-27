@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { moveItem } from '@/domain/groups';
 import { defaultSettings } from '@/domain/settings';
 import { compliance } from '@/domain/stats';
 import { overallStreak } from '@/domain/streaks';
@@ -76,16 +77,63 @@ it('ordena los activos y deja en su sitio los archivados', async () => {
   repository.archiveHabit(b, TODAY);
   const names = () => repository.allHabits().map(({ name }) => name).join('');
 
-  repository.moveHabit(c, -1);
+  repository.arrange(moveItem(repository.layout(), 'habit', c, 'up'));
   expect(names()).toBe('CBAD');
-  repository.moveHabit(a, 1);
-  expect(names()).toBe('CBDA');
-  // En los extremos no hay a dónde ir, y un archivado no se mueve.
-  repository.moveHabit(c, -1);
-  repository.moveHabit(a, 1);
-  repository.moveHabit(b, 1);
+  repository.arrange(moveItem(repository.layout(), 'habit', a, 'last'));
   expect(names()).toBe('CBDA');
   expect(repository.activeHabits().map(({ id }) => id)).toEqual([c, d, a]);
+});
+
+it('los grupos conservan hábitos, marcas y sitio, y los archivados vuelven al suyo', async () => {
+  const { repository } = await openTestRepository();
+  const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((name) => repository.createHabit(draft({ name }), TODAY));
+  repository.toggleMark(c, TODAY);
+  const group = repository.createGroup({ name: ' Medicamentos ', icon: 'pill', color: '#FF8FA3' }, [b, d]);
+  expect(repository.groups()).toEqual([{ id: group, name: 'Medicamentos', icon: 'pill', color: '#FF8FA3' }]);
+  expect(repository.layout()).toEqual([
+    { kind: 'habit', id: a },
+    { kind: 'group', id: group, habits: [b, d] },
+    { kind: 'habit', id: c },
+  ]);
+
+  repository.archiveHabit(d, TODAY);
+  repository.updateGroup(group, { name: 'Pastillas', icon: 'drop', color: '#6CB8FF' }, [c]);
+  expect(repository.groups()).toMatchObject([{ name: 'Pastillas', icon: 'drop' }]);
+  expect(repository.layout()).toEqual([
+    { kind: 'habit', id: a },
+    { kind: 'group', id: group, habits: [c] },
+    { kind: 'habit', id: b },
+  ]);
+  repository.restoreHabit(d, TODAY);
+  expect(repository.habit(d)?.groupId).toBe(group);
+
+  repository.archiveHabit(d, TODAY);
+  repository.deleteGroup(group);
+  expect(repository.groups()).toEqual([]);
+  expect(repository.allHabits()).toHaveLength(4);
+  expect(repository.allHabits().every(({ groupId }) => groupId === null)).toBe(true);
+  expect(repository.marks().get(c)).toEqual(new Set([TODAY]));
+});
+
+it('restaurar un hábito lo devuelve a su grupo sin mover el grupo', async () => {
+  const { repository } = await openTestRepository();
+  const [a, b, c] = ['A', 'B', 'C'].map((name) => repository.createHabit(draft({ name }), TODAY));
+  const group = repository.createGroup({ name: 'G', icon: 'pill', color: '#FF8FA3' }, [a, b]);
+  repository.archiveHabit(a, TODAY);
+  repository.arrange(moveItem(repository.layout(), 'habit', c, 'first'));
+  repository.restoreHabit(a, TODAY);
+  expect(repository.layout()).toEqual([
+    { kind: 'habit', id: c },
+    { kind: 'group', id: group, habits: [b, a] },
+  ]);
+});
+
+it('un orden al que le faltan hábitos no se guarda', async () => {
+  const { repository } = await openTestRepository();
+  repository.createHabit(draft(), TODAY);
+  const before = repository.allHabits();
+  expect(() => repository.arrange([])).toThrow();
+  expect(repository.allHabits()).toEqual(before);
 });
 
 it('entre dos escrituras lee una sola vez, y después de cada una vuelve a leer', async () => {

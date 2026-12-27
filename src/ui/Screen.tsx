@@ -1,15 +1,17 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from './theme';
 
+type Props = { children: ReactNode; footer?: ReactNode; scroll?: ComponentProps<typeof ScrollView> };
+
 /** Contenedor de las pantallas con pestañas: área segura superior, scroll y, si hay, un pie fijo. */
-export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function Screen({ children, footer, scroll }: Props) {
   const { colors } = useTheme();
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      <ScrollView {...scroll} contentContainerStyle={styles.content}>{children}</ScrollView>
       {footer}
     </SafeAreaView>
   );

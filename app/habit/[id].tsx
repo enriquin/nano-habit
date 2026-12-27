@@ -15,6 +15,9 @@ export default function EditHabitScreen() {
   const today = useToday();
   const [archiving, setArchiving] = useState(false);
 
+  // Se llega desde Hoy o desde el panel de un grupo.
+  const leave = () => (router.canGoBack() ? router.back() : router.dismissTo('/'));
+
   if (!habit) return <Redirect href="/" />;
 
   const { name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime } = habit;
@@ -26,10 +29,10 @@ export default function EditHabitScreen() {
         submitLabel="Guardar cambios"
         initial={{ name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime }}
         firstWeekday={firstWeekday}
-        onCancel={() => router.dismissTo('/')}
+        onCancel={leave}
         onSubmit={(draft) => {
           repository.updateHabit(id, draft);
-          router.dismissTo('/');
+          leave();
         }}
         onArchive={() => setArchiving(true)}
       />
@@ -46,7 +49,7 @@ export default function EditHabitScreen() {
                     destructive: true,
                     onPress: () => {
                       repository.archiveHabit(id, today);
-                      router.dismissTo('/');
+                      leave();
                     },
                   },
                 ],

@@ -90,6 +90,20 @@ it('un hábito mensual solo avisa el último día del mes, aunque falte mucho', 
   expect(plan({ habits, marks: marksOf({ 1: ['2026-12-10'] }) })[0]).toBe('01-31 09:00 Hoy termina el mes');
 });
 
+it('cada aviso lleva solo los hábitos que nombra', () => {
+  const habits = [
+    habit({ id: 1, name: 'Leer' }),
+    habit({ id: 2, name: 'Correr', scheduleType: 'weekly', timesPerPeriod: 1 }),
+  ];
+  // Domingo, con la lectura al día: por la mañana solo se avisa de la semana.
+  const [morning, night] = planReminders(
+    { habits, marks: marksOf({ 1: ['2026-12-26'] }), now: new Date(2026, 11, 27, 8), settings: defaultSettings },
+    IOS,
+  );
+  expect(morning).toMatchObject({ body: 'Te falta: Correr', habitIds: [2] });
+  expect(night).toMatchObject({ body: 'Leer, Correr', habitIds: [1, 2] });
+});
+
 it('mezcla frecuencias: cada día avisa solo de lo que corresponde', () => {
   const habits = [
     habit({ id: 1, name: 'Leer', createdAt: '2026-12-26' }),

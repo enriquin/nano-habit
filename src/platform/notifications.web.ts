@@ -8,4 +8,5 @@ export const reminderPort: ReminderPort = {
   exact: async () => true,
   requestExact: async () => {},
   replaceAll: async () => {},
+  onOpened: () => () => {},
 };

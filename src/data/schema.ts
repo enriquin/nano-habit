@@ -17,6 +17,14 @@ const pauses = customType<{ data: Pause[]; driverData: string }>({
   fromDriver: (text) => JSON.parse(text),
 });
 
+/** Su orden no se guarda: va donde su primer hábito. */
+export const groups = sqliteTable('habit_group', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  icon: text('icon').notNull(),
+  color: text('color').notNull(),
+});
+
 export const habits = sqliteTable('habit', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
@@ -31,6 +39,7 @@ export const habits = sqliteTable('habit', {
   createdAt: text('created_at').notNull(),
   archivedAt: text('archived_at'),
   pauses: pauses('pauses').notNull().default([]),
+  groupId: integer('group_id').references(() => groups.id, { onDelete: 'set null' }),
 });
 
 export const entries = sqliteTable(

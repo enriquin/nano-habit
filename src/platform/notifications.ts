@@ -50,8 +50,12 @@ async function ensureChannels() {
 /**
  * El identificador sale del contenido: si no ha cambiado nada, el aviso ya programado sirve. Va
  * resumido para que los nombres de los hábitos no puedan acabar en el mensaje de un error.
+ *
+ * También dice si se programó a la hora exacta: Android no convierte los que ya estaban al dar el permiso, y al
+ * quitarlo los borra. Así, cuando cambia, se programan todos de nuevo.
  */
-const idOf = ({ kind, at, title, body }: Reminder) => `${at.getTime()}|${kind}|${hash(JSON.stringify([title, body]))}`;
+const idOf = ({ kind, at, title, body, habitIds }: Reminder, exact: boolean) =>
+  `${at.getTime()}|${kind}|${hash(JSON.stringify([title, body, habitIds, exact]))}`;
 
 /** Instante de un aviso programado; 0 si lo programó una versión anterior de la app. */
 const timeOf = (id: string) => (/^\d+\|/.test(id) ? parseInt(id, 10) : 0);
@@ -81,14 +85,20 @@ function triggerAt(date: Date, channelId: string): Notifications.SchedulableNoti
   };
 }
 
-function schedule(reminder: Reminder) {
-  const { kind, at, title, body } = reminder;
+function schedule(reminder: Reminder, exact: boolean) {
+  const { kind, at, title, body, habitIds } = reminder;
   const timed = kind === 'habit';
   return Notifications.scheduleNotificationAsync({
-    identifier: idOf(reminder),
-    content: { title, body, sound: timed ? TIMED_SOUND : true },
+    identifier: idOf(reminder, exact),
+    content: { title, body, data: { habitIds }, sound: timed ? TIMED_SOUND : true },
     trigger: triggerAt(at, timed ? TIMED_CHANNEL_ID : CHANNEL_ID),
   });
+}
+
+/** Los avisos programados por la 1.0.0 no llevan los hábitos: abren Hoy sin más. */
+function habitIdsOf({ notification }: Notifications.NotificationResponse): number[] {
+  const ids: unknown = notification.request.content.data?.habitIds;
+  return Array.isArray(ids) ? ids.filter((id) => Number.isInteger(id)) : [];
 }
 
 export const reminderPort: ReminderPort = {
@@ -119,7 +129,8 @@ export const reminderPort: ReminderPort = {
 
   async replaceAll(reminders) {
     await ensureChannels();
-    const wanted = new Set(reminders.map(idOf));
+    const exact = await reminderPort.exact();
+    const wanted = new Set(reminders.map((reminder) => idOf(reminder, exact)));
     const pending = new Set((await Notifications.getAllScheduledNotificationsAsync()).map(({ identifier }) => identifier));
     const end = reminders.at(-1)?.at.getTime() ?? 0;
 
@@ -133,13 +144,29 @@ export const reminderPort: ReminderPort = {
           apply: (): Promise<unknown> => Notifications.cancelScheduledNotificationAsync(id),
         })),
       ...reminders
-        .filter((reminder) => !pending.has(idOf(reminder)))
-        .map((reminder) => ({ at: reminder.at.getTime(), apply: (): Promise<unknown> => schedule(reminder) })),
+        .filter((reminder) => !pending.has(idOf(reminder, exact)))
+        .map((reminder) => ({ at: reminder.at.getTime(), apply: (): Promise<unknown> => schedule(reminder, exact) })),
     ].sort((a, b) => a.at - b.at);
 
     // Un fallo no debe dejar sin programar los demás.
     const errors: unknown[] = [];
     for (const { apply } of changes) await apply().catch((error) => errors.push(error));
     if (errors.length > 0) throw errors[0];
+  },
+
+  onOpened(listener) {
+    // El que abre la app puede llegar por los dos caminos: solo cuenta una vez.
+    let handled: string | undefined;
+    const handle = (response: Notifications.NotificationResponse | null) => {
+      const id = response?.notification.request.identifier;
+      if (!response || id === handled) return;
+      handled = id;
+      // Si no se borra, volvería a salir al recargar la app.
+      Notifications.clearLastNotificationResponse();
+      listener(habitIdsOf(response));
+    };
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    handle(Notifications.getLastNotificationResponse());
+    return () => subscription.remove();
   },
 };

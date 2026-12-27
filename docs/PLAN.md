@@ -68,7 +68,8 @@ docs/
 
 ```
 Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_period,
-         reminder_time, sort_order, created_at, archived_at, pauses)
+         reminder_time, sort_order, created_at, archived_at, pauses, group_id)
+Group   (id, name, icon, color)                          -- tabla habit_group
 Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note)   -- UNIQUE(habit_id, day)
 Setting (key, value)
 ```
@@ -80,6 +81,8 @@ Setting (key, value)
 - **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`),
   `weekly` y `monthly` (un mínimo de veces por semana o por mes, en `times_per_period`). Siempre se
   registra igual, marcando el día; la periodicidad solo cambia cómo se calcula.
+- **Grupos**: solo cambian cómo se presentan los hábitos en Hoy. Rachas, contadores, estadísticas y avisos siguen
+  siendo de cada hábito. El grupo va donde su primer hábito, así que no guarda un orden propio.
 - **Estadísticas en SQL**: las rachas son un problema de *gaps and islands* y se resuelven con
   window functions (`ROW_NUMBER`), que SQLite soporta. `domain/streaks` contiene la definición de
   referencia y un test comprueba con datos aleatorios que el SQL da lo mismo.
@@ -128,6 +131,9 @@ borra las alarmas o tras restaurar un backup.
 el primer hábito, no al abrir la app.
 
 Los días en que no toca ningún hábito ni avisan ni cuentan como días sin marcar.
+
+Al pulsar un aviso se abre Hoy, en la vista elegida y en el día actual. Cada notificación lleva los hábitos por
+los que avisa: si están todos en el mismo grupo, se abre también su panel.
 
 Restricciones:
 
@@ -181,6 +187,7 @@ Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXS
 
 1. **Hoy**: saludo con el nombre (hasta 20 letras; se pide al estrenar la app), una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
    progreso del día y una tarjeta que anticipa el aviso de las 22:00. Abajo, unas flechas fijas pasan de un día a otro para corregir hasta hace 7 días.
+   El botón junto al + cambia a una vista de iconos grandes, y se recuerda la elegida. Un grupo abre un panel (`/group/[id]`) para marcar sus hábitos.
 2. **Estadísticas**: vistas Resumen y Grid. El resumen lleva racha actual, mejor racha, cumplimiento, mapa de calor de 16 semanas y
    porcentaje por hábito. La vista Grid es una tabla de solo lectura con días en filas y hábitos en
    columnas.
@@ -188,7 +195,7 @@ Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXS
    - Paso 1: nombre con sugerencias, icono y color.
    - Paso 2: frecuencia, recordatorio a una hora y resumen.
 4. **Ajustes**: nombre, los dos avisos y su hora, tema, primer día de la semana, copia de seguridad,
-   exportar/importar, orden de los hábitos y hábitos archivados (al archivar se pide confirmación).
+   exportar/importar, ordenar y agrupar (también desde Hoy) y hábitos archivados (al archivar se pide confirmación).
 
 Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
 

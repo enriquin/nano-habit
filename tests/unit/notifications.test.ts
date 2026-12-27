@@ -15,6 +15,9 @@ jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: jest.fn(),
   cancelScheduledNotificationAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
   AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   IosAuthorizationStatus: { PROVISIONAL: 3 },
   SchedulableTriggerInputTypes: { DATE: 'date', CALENDAR: 'calendar' },
@@ -38,6 +41,7 @@ beforeEach(() => {
   pending = new Map();
   log = [];
   failing.clear();
+  mocked.getExactAlarmPermissionsAsync.mockResolvedValue(status({ granted: true }));
   mocked.getAllScheduledNotificationsAsync.mockImplementation(async () =>
     [...pending.keys()].map((identifier) => ({ identifier }) as Notifications.NotificationRequest),
   );
@@ -55,7 +59,7 @@ beforeEach(() => {
   });
 });
 
-const night = (day: number, title = 'Leer'): Reminder => ({ kind: 'night', at: new Date(2026, 11, day, 22), title, body: '' });
+const night = (day: number, title = 'Leer'): Reminder => ({ kind: 'night', at: new Date(2026, 11, day, 22), title, body: '', habitIds: [1] });
 
 it('en iOS da la fecha por partes, para que no dependa de la zona horaria', async () => {
   await reminderPort.replaceAll([night(24)]);
@@ -69,7 +73,7 @@ it('en Android programa cada aviso en su instante exacto', async () => {
   await reminderPort.replaceAll([night(24)]);
   expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
     identifier: expect.not.stringContaining('Leer'),
-    content: { title: 'Leer', body: '', sound: true },
+    content: { title: 'Leer', body: '', data: { habitIds: [1] }, sound: true },
     trigger: { type: 'date', date: new Date(2026, 11, 24, 22), channelId: 'recordatorios' },
   });
 });
@@ -82,6 +86,35 @@ it('solo toca lo que cambia, por orden de fecha', async () => {
 
   await reminderPort.replaceAll([night(25, 'Correr'), night(26), night(27, 'Correr')]);
   expect(log).toEqual(['quita 24', 'quita 25', 'pone 25', 'quita 27', 'pone 27']);
+});
+
+it('en Android vuelve a programarlos todos al dar o quitar el permiso de hora exacta', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  mocked.getExactAlarmPermissionsAsync.mockResolvedValue(status({ granted: false }));
+  await reminderPort.replaceAll([night(24), night(25)]);
+  log = [];
+  await reminderPort.replaceAll([night(24), night(25)]);
+  expect(log).toEqual([]);
+
+  mocked.getExactAlarmPermissionsAsync.mockResolvedValue(status({ granted: true }));
+  await reminderPort.replaceAll([night(24), night(25)]);
+  expect(log).toEqual(['quita 24', 'pone 24', 'quita 25', 'pone 25']);
+  expect(pending.size).toBe(2);
+});
+
+it('al actualizar desde la 1.0.0 sustituye los que ya estaban programados, sin repetir ninguno', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  // Identificadores tal como los creaba la 1.0.0: solo con el título y el texto.
+  const days = [24, 25, 26];
+  const old = days.map((day) => `${night(day).at.getTime()}|night|1k2j3h`);
+  days.forEach((day, i) => pending.set(old[i], night(day).at));
+  await reminderPort.replaceAll(days.map((day) => night(day)));
+
+  expect([...pending.values()].map((at) => at.getDate())).toEqual(days);
+  expect([...pending.keys()].some((id) => old.includes(id))).toBe(false);
+  // Cada uno se cambia en su turno: si la app se cierra a medias, los demás siguen programados.
+  expect(log).toEqual(['quita 24', 'pone 24', 'quita 25', 'pone 25', 'quita 26', 'pone 26']);
+  for (const [{ content }] of mocked.scheduleNotificationAsync.mock.calls) expect(content.data).toEqual({ habitIds: [1] });
 });
 
 it('libera primero el sitio de los que sobran al final y los de versiones anteriores', async () => {
@@ -112,16 +145,32 @@ it('si uno falla programa los demás, avisa del error y lo reintenta', async () 
 it('los hábitos con hora propia usan su canal y su sonido', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const at = new Date(2026, 11, 24, 14, 30);
-  await reminderPort.replaceAll([{ kind: 'habit', at, title: 'Medicación', body: '' }]);
+  await reminderPort.replaceAll([{ kind: 'habit', at, title: 'Medicación', body: '', habitIds: [2, 3] }]);
   expect(mocked.setNotificationChannelAsync).toHaveBeenCalledWith(
     'recordatorios-con-hora',
     expect.objectContaining({ importance: 6, sound: 'recordatorio.wav' }),
   );
   expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
     identifier: expect.any(String),
-    content: { title: 'Medicación', body: '', sound: 'recordatorio.wav' },
+    content: { title: 'Medicación', body: '', data: { habitIds: [2, 3] }, sound: 'recordatorio.wav' },
     trigger: { type: 'date', date: at, channelId: 'recordatorios-con-hora' },
   });
+});
+
+it('avisa una sola vez del recordatorio pulsado, también si es el que abre la app', () => {
+  const response = (identifier: string, data: object | null) =>
+    ({ notification: { request: { identifier, content: { data } } } }) as unknown as Notifications.NotificationResponse;
+  mocked.getLastNotificationResponse.mockReturnValueOnce(response('a', { habitIds: [2, 3] }));
+  const listener = jest.fn();
+  reminderPort.onOpened(listener);
+  const receive = mocked.addNotificationResponseReceivedListener.mock.calls[0][0];
+  receive(response('a', { habitIds: [2, 3] }));
+  expect(listener.mock.calls).toEqual([[[2, 3]]]);
+  expect(mocked.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+
+  // Los que programó la 1.0.0 no dicen de qué hábitos son.
+  receive(response('b', null));
+  expect(listener).toHaveBeenLastCalledWith([]);
 });
 
 it('en Android crea el canal antes de pedir permiso', async () => {

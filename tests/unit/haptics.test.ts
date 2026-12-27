@@ -1,13 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
-import { tapFeedback } from '@/platform/haptics';
+import { markFeedback } from '@/platform/haptics';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => {}),
-  performAndroidHapticsAsync: jest.fn(async () => {}),
-  ImpactFeedbackStyle: { Light: 'light' },
-  AndroidHaptics: { Context_Click: 'context-click' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
 }));
 
 afterEach(() => {
@@ -15,19 +13,22 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-it.each([
-  ['ios', 1, 0],
-  ['android', 0, 1],
-  ['web', 0, 0],
-] as const)('en %s usa la vibración que corresponde', (os, ios, android) => {
+it.each(['ios', 'android'] as const)('en %s vibra más al marcar que al quitar la marca', (os) => {
   jest.replaceProperty(Platform, 'OS', os);
-  tapFeedback();
-  expect(Haptics.impactAsync).toHaveBeenCalledTimes(ios);
-  expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledTimes(android);
+  markFeedback(true);
+  expect(Haptics.impactAsync).toHaveBeenLastCalledWith('medium');
+  markFeedback(false);
+  expect(Haptics.impactAsync).toHaveBeenLastCalledWith('light');
+});
+
+it('en la web no vibra', () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
+  markFeedback(true);
+  expect(Haptics.impactAsync).not.toHaveBeenCalled();
 });
 
 it('un dispositivo sin vibración no provoca errores', async () => {
   jest.mocked(Haptics.impactAsync).mockRejectedValueOnce(new Error('sin motor'));
-  expect(() => tapFeedback()).not.toThrow();
+  expect(() => markFeedback(true)).not.toThrow();
   await Promise.resolve();
 });

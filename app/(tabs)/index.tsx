@@ -1,19 +1,22 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
-import { formatLongDay, monthName, startOfMonth, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
+import { formatLongDay, monthName, startOfMonth, toDay, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
+import { commonGroup, slotsOf } from '@/domain/groups';
 import { countIn, daysOf, describeSchedule, isPeriodic, periodOf, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
-import { tapFeedback } from '@/platform/haptics';
+import { markFeedback } from '@/platform/haptics';
 import { answerCrashReports, useCrashReports } from '@/platform/useCrashReports';
-import { useExactReminders, useReminderPermission } from '@/platform/useReminders';
+import { useExactReminders, useOpenedReminder, useReminderPermission } from '@/platform/useReminders';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { DayPager } from '@/ui/DayPager';
+import { GroupCard } from '@/ui/GroupCard';
 import { HabitCard } from '@/ui/HabitCard';
+import { HabitGrid } from '@/ui/HabitGrid';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -36,15 +39,18 @@ export default function TodayScreen() {
   const permission = useReminderPermission();
   const exact = useExactReminders();
   const crashReports = useCrashReports();
-  const { habits, all, marks, streaks, settings } = useQuery((r) => ({
+  const { habits, groups, all, marks, streaks, settings } = useQuery((r) => ({
     habits: r.activeHabits(),
+    groups: r.groups(),
     all: r.allHabits(),
     streaks: r.streaks(today),
     marks: r.marks(),
     settings: r.settings(),
   }));
 
-  const { firstWeekday } = settings;
+  const { firstWeekday, todayView } = settings;
+  const slots = slotsOf(habits, groups);
+  const icons = todayView === 'icons';
   const week = weekOf(selected, firstWeekday);
   const { done, total } = progressOn(habits, marks, selected, firstWeekday);
   const overall = overallStreak(all, marks, today, firstWeekday);
@@ -54,6 +60,22 @@ export default function TodayScreen() {
     now,
     allowed: permission !== 'denied',
     exact: exact !== false,
+  });
+
+  function toggle(id: number, day: Day) {
+    markFeedback(repository.toggleMark(id, day));
+  }
+  const edit = (id: number) => router.push({ pathname: '/habit/[id]', params: { id } });
+  const openGroup = (id: number, day: Day) => router.push({ pathname: '/group/[id]', params: { id, day } });
+  const editGroup = (id: number) => router.push({ pathname: '/group/[id]/edit', params: { id } });
+
+  // Se vuelve a Hoy, a la vista elegida, y se abre el grupo si el aviso era solo de hábitos suyos.
+  useOpenedReminder((habitIds) => {
+    const day = toDay(new Date());
+    setPicked({ day, today: day });
+    router.dismissTo('/');
+    const group = commonGroup(habits, habitIds);
+    if (group !== null) openGroup(group, day);
   });
 
   return (
@@ -68,6 +90,14 @@ export default function TodayScreen() {
             {settings.userName ? `Hola ${settings.userName}` : 'Hoy'}
           </Text>
         </View>
+        {habits.length > 0 && (
+          <IconButton
+            raised
+            icon={icons ? 'rows' : 'grid'}
+            label={icons ? 'Ver la semana' : 'Ver solo los iconos'}
+            onPress={() => repository.updateSettings({ todayView: icons ? 'week' : 'icons' })}
+          />
+        )}
         <IconButton filled icon="plus" label="Nuevo hábito" onPress={() => router.push('/habit/new')} />
       </View>
 
@@ -90,38 +120,77 @@ export default function TodayScreen() {
             </View>
             <ProgressBar value={total === 0 ? 0 : done / total} />
           </Card>
-          <View aria-hidden style={styles.weekdays}>
-            {week.map((day) => (
-              <Text key={day} variant="caption" color={day === selected ? 'onAccent' : 'textMuted'} style={[styles.weekday, day === selected && { backgroundColor: colors.accent }]}>
-                {weekdayLetters[weekdayOf(day)]}
-              </Text>
-            ))}
-          </View>
-          {habits.map((habit) => (
-            <HabitCard
-              key={habit.id}
-              habit={habit}
-              week={week}
+          {icons ? (
+            <HabitGrid
+              slots={slots}
+              marks={marks}
+              day={selected}
               today={today}
-              selected={selected}
-              markedDays={daysOf(marks, habit.id)}
-              schedule={describeSchedule(habit, firstWeekday)}
-              streak={[
-                ...(isPeriodic(habit.scheduleType)
-                  ? [
-                      `${countIn(periodOf(habit.scheduleType, selected, firstWeekday), habit, marks)} de ${habit.timesPerPeriod} ` +
-                        (habit.scheduleType === 'monthly' ? describeMonth(selected, today) : week.includes(today) ? 'esta semana' : 'esa semana'),
-                    ]
-                  : []),
-                describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType),
-              ].join(' · ')}
-              onToggle={(day) => {
-                repository.toggleMark(habit.id, day);
-                tapFeedback();
-              }}
-              onEdit={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
+              firstWeekday={firstWeekday}
+              onOpenGroup={({ id }) => openGroup(id, selected)}
+              onEditGroup={({ id }) => editGroup(id)}
+              onToggle={(habit) => toggle(habit.id, selected)}
+              onEdit={(habit) => edit(habit.id)}
             />
-          ))}
+          ) : (
+            <>
+              <View aria-hidden style={styles.weekdays}>
+                {week.map((day) => (
+                  <Text key={day} variant="caption" color={day === selected ? 'onAccent' : 'textMuted'} style={[styles.weekday, day === selected && { backgroundColor: colors.accent }]}>
+                    {weekdayLetters[weekdayOf(day)]}
+                  </Text>
+                ))}
+              </View>
+              {slots.map((slot) => {
+                if (slot.kind === 'group') {
+                  const { group } = slot;
+                  return (
+                    <GroupCard
+                      key={`group-${group.id}`}
+                      group={group}
+                      habits={slot.habits}
+                      marks={marks}
+                      week={week}
+                      today={today}
+                      selected={selected}
+                      firstWeekday={firstWeekday}
+                      onOpen={(day) => openGroup(group.id, day)}
+                    />
+                  );
+                }
+                const { habit } = slot;
+                return (
+                  <HabitCard
+                    key={habit.id}
+                    habit={habit}
+                    week={week}
+                    today={today}
+                    selected={selected}
+                    markedDays={daysOf(marks, habit.id)}
+                    schedule={describeSchedule(habit, firstWeekday)}
+                    streak={[
+                      ...(isPeriodic(habit.scheduleType)
+                        ? [
+                            `${countIn(periodOf(habit.scheduleType, selected, firstWeekday), habit, marks)} de ${habit.timesPerPeriod} ` +
+                              (habit.scheduleType === 'monthly' ? describeMonth(selected, today) : week.includes(today) ? 'esta semana' : 'esa semana'),
+                          ]
+                        : []),
+                      describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType),
+                    ].join(' · ')}
+                    onToggle={(day) => toggle(habit.id, day)}
+                    onEdit={() => edit(habit.id)}
+                  />
+                );
+              })}
+            </>
+          )}
+          {(habits.length > 1 || groups.length > 0) && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/order')} style={styles.arrange}>
+              <Text variant="strong" color="accentText">
+                Ordenar y agrupar
+              </Text>
+            </Pressable>
+          )}
           {/* En otros días se oculta, pero guarda su hueco: si no, la lista saltaría al usar las flechas. */}
           {tonight && (
             <View
@@ -177,6 +246,7 @@ const styles = StyleSheet.create({
   invisible: { opacity: 0 },
   tonightTitle: { fontSize: 14 },
   answers: { gap: 8 },
+  arrange: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
   weekdays: { flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
   weekday: { flex: 1, textAlign: 'center', paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
 });

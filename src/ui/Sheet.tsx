@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useLargeText } from './useLargeText';
 
-export type SheetOption = { label: string; onPress: () => void; selected?: boolean; destructive?: boolean };
+export type SheetOption = { label: string; onPress: () => void; selected?: boolean; destructive?: boolean; disabled?: boolean };
 
 export type SheetContent = {
   title: string;
@@ -23,19 +24,21 @@ export function Sheet({ content, onClose }: { content: SheetContent | null; onCl
 
   return (
     <SheetPanel title={title} dismissLabel={dismissLabel} onClose={onClose}>
-      {message && <Text color="textMuted">{message}</Text>}
+      {message && <Text color="textMuted" accessibilityLiveRegion="polite">{message}</Text>}
       <ScrollView style={styles.options}>
-        {options.map(({ label, onPress, selected, destructive }) => (
+        {options.map(({ label, onPress, selected, destructive, disabled = false }, i) => (
           <Pressable
-            key={label}
+            // Dos grupos pueden llamarse igual.
+            key={`${i} ${label}`}
             accessibilityRole={selected === undefined ? 'button' : 'radio'}
-            accessibilityState={selected === undefined ? undefined : { checked: selected }}
+            accessibilityState={selected === undefined ? { disabled } : { checked: selected, disabled }}
+            disabled={disabled}
             onPress={() => {
               onClose();
               onPress();
             }}
             style={[styles.option, { borderTopColor: colors.divider }]}>
-            <Text variant={selected ? 'strong' : 'body'} color={destructive ? 'danger' : selected ? 'accentText' : 'text'}>
+            <Text variant={selected ? 'strong' : 'body'} color={disabled ? 'textDisabled' : destructive ? 'danger' : selected ? 'accentText' : 'text'}>
               {label}
             </Text>
           </Pressable>
@@ -45,25 +48,43 @@ export function Sheet({ content, onClose }: { content: SheetContent | null; onCl
   );
 }
 
-type PanelProps = { title: string; children: ReactNode; dismissLabel?: string; onClose: () => void };
+type PanelProps = { title: string; children: ReactNode; dismissLabel?: string; onClose: () => void; action?: { label: string; onPress: () => void } };
 
-/** Armazón del panel inferior: fondo, título y botón para cerrar. */
-export function SheetPanel({ title, children, dismissLabel = 'Cancelar', onClose }: PanelProps) {
+export function SheetPanel(props: PanelProps) {
+  return (
+    <Modal transparent animationType="slide" onRequestClose={props.onClose}>
+      <SheetFrame {...props} />
+    </Modal>
+  );
+}
+
+/** Armazón del panel inferior: fondo, título y botón para cerrar. Llena la ventana o la ruta en que se pone. */
+export function SheetFrame({ title, children, dismissLabel = 'Cancelar', onClose, action }: PanelProps) {
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
+  const large = useLargeText();
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
+    <>
       <Pressable aria-hidden style={styles.backdrop} onPress={onClose} />
       <View accessibilityViewIsModal style={[styles.panel, { backgroundColor: colors.surface, paddingBottom: bottom + 16 }]}>
-        <Text variant="strong" accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
+        <View style={!large && styles.header}>
+          <Text variant="strong" accessibilityRole="header" style={[styles.title, !large && styles.fill]}>
+            {title}
+          </Text>
+          {action && (
+            <Pressable accessibilityRole="button" onPress={action.onPress} style={styles.action}>
+              <Text variant="strong" color="accentText">
+                {action.label}
+              </Text>
+            </Pressable>
+          )}
+        </View>
         {children}
         <Pressable accessibilityRole="button" onPress={onClose} style={[styles.dismiss, { backgroundColor: colors.surfaceRaised }]}>
           <Text variant="strong">{dismissLabel}</Text>
         </Pressable>
       </View>
-    </Modal>
+    </>
   );
 }
 
@@ -80,7 +101,10 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 12,
   },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  fill: { flex: 1 },
   title: { fontSize: 18 },
+  action: { minHeight: 48, justifyContent: 'center' },
   options: { flexGrow: 0 },
   option: { minHeight: 52, justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth },
   dismiss: { minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

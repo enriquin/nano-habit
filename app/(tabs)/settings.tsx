@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
@@ -50,6 +50,17 @@ export default function SettingsScreen() {
   const { settings, archived } = useQuery((r) => ({ settings: r.settings(), archived: r.archivedHabits().length }));
   const [sheet, setSheet] = useState<SheetContent | null>(null);
   const [editingTime, setEditingTime] = useState<ReminderTime | null>(null);
+
+  // Al pulsar un aviso se va a Hoy: un panel abierto se quedaría encima.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setSheet(null);
+        setEditingTime(null);
+      },
+      [],
+    ),
+  );
 
   const lastWeekday = orderedWeekdays(settings.firstWeekday)[6];
 
@@ -177,7 +188,7 @@ export default function SettingsScreen() {
           value={firstWeekdays.find(({ value }) => value === settings.firstWeekday)?.label}
           onPress={() => choose('firstWeekday', 'Primer día de la semana', firstWeekdays)}
         />
-        <Row label="Orden de los hábitos" onPress={() => router.push('/order')} />
+        <Row label="Ordenar y agrupar" onPress={() => router.push('/order')} />
       </Section>
 
       <Section title="Datos">

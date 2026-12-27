@@ -2,6 +2,9 @@ import { isValidTime, type Weekday } from './day';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+/** Cómo se ven los hábitos en Hoy: la semana de cada uno o solo su icono, en grande. */
+export type TodayView = 'week' | 'icons';
+
 /** Un nombre más largo no cabría en la cabecera de Hoy. */
 export const MAX_USER_NAME_LENGTH = 20;
 
@@ -15,6 +18,7 @@ export type Settings = {
   morningTime: string;
   theme: ThemePreference;
   firstWeekday: Weekday;
+  todayView: TodayView;
 };
 
 export const defaultSettings: Settings = {
@@ -25,6 +29,7 @@ export const defaultSettings: Settings = {
   morningTime: '09:00',
   theme: 'system',
   firstWeekday: 1,
+  todayView: 'week',
 };
 
 const isBoolean = (value: unknown) => typeof value === 'boolean';
@@ -37,6 +42,7 @@ const validators: Record<keyof Settings, (value: unknown) => boolean> = {
   morningTime: isValidTime,
   theme: (value) => value === 'system' || value === 'light' || value === 'dark',
   firstWeekday: (value) => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 6,
+  todayView: (value) => value === 'week' || value === 'icons',
 };
 
 /** Completa con los valores por defecto y descarta lo desconocido o no válido. */

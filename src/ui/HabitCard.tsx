@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Day } from '@/domain/day';
-import { isPaused, isScheduled, type Habit } from '@/domain/habit';
+import type { Habit } from '@/domain/habit';
 
 import { Card } from './Card';
 import { DayCell } from './DayCell';
@@ -52,14 +52,11 @@ export function HabitCard({ habit, week, today, selected, markedDays, schedule, 
         {week.map((day) => (
           <DayCell
             key={day}
-            habitName={habit.name}
-            color={habit.color}
+            habit={habit}
             day={day}
             today={today}
             selected={day === selected}
             marked={markedDays.has(day)}
-            scheduled={isScheduled(habit, day)}
-            excuse={day < habit.createdAt ? 'antes de empezar' : isPaused(habit, day) ? 'archivado' : undefined}
             onToggle={() => onToggle(day)}
           />
         ))}

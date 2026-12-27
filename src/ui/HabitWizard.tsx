@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { orderedWeekdays, weekdayLetters, weekdayNames, type Weekday } from '@/domain/day';
@@ -8,7 +8,6 @@ import {
   isPeriodic,
   isValidName,
   isValidSchedule,
-  MAX_NAME_LENGTH,
   MAX_TIMES,
   type HabitDraft,
   type ScheduleType,
@@ -16,14 +15,14 @@ import {
 
 import { Button } from './Button';
 import { Card } from './Card';
-import { habitColors, suggestions } from './habitOptions';
+import { suggestions } from './habitOptions';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
-import { habitIcons } from './icons';
+import { ColorPicker, IconPicker, NameInput } from './IdentityFields';
 import { SwitchRow } from './SettingsList';
 import { StepButton } from './StepButton';
 import { Text } from './Text';
-import { fonts, inkFor, useTheme } from './theme';
+import { useTheme } from './theme';
 import { TimeSheet } from './TimeSheet';
 
 type Props = {
@@ -99,8 +98,7 @@ export function HabitWizard({ title, heading, submitLabel, initial, firstWeekday
 }
 
 function IdentityStep({ draft, update, heading }: StepProps & { heading: string }) {
-  const { colors, scheme } = useTheme();
-  const ink = inkFor(draft.color, scheme);
+  const { colors } = useTheme();
   return (
     <>
       <Text variant="heading">{heading}</Text>
@@ -108,16 +106,7 @@ function IdentityStep({ draft, update, heading }: StepProps & { heading: string 
         <Text variant="label" color="textMuted">
           Nombre
         </Text>
-        <TextInput
-          accessibilityLabel="Nombre"
-          value={draft.name}
-          onChangeText={(name) => update({ name })}
-          maxLength={MAX_NAME_LENGTH}
-          placeholder="Por ejemplo, Lectura"
-          placeholderTextColor={colors.textMuted}
-          returnKeyType="done"
-          style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
-        />
+        <NameInput value={draft.name} placeholder="Por ejemplo, Lectura" onChange={(name) => update({ name })} />
         <View style={styles.wrap}>
           {suggestions.map(({ name, icon }) => (
             <Pressable
@@ -131,48 +120,8 @@ function IdentityStep({ draft, update, heading }: StepProps & { heading: string 
           ))}
         </View>
       </View>
-      <View style={styles.group}>
-        <Text variant="label" color="textMuted">
-          Icono
-        </Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Icono" style={styles.wrap}>
-          {Object.entries(habitIcons).map(([key, { label }]) => {
-            const selected = key === draft.icon;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="radio"
-                accessibilityLabel={label}
-                accessibilityState={{ checked: selected }}
-                onPress={() => update({ icon: key })}
-                style={[styles.icon, { backgroundColor: colors.surface, borderColor: selected ? ink : 'transparent' }]}>
-                <Icon name={key} color={selected ? ink : colors.textSoft} />
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-      <View style={styles.group}>
-        <Text variant="label" color="textMuted">
-          Color
-        </Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Color" style={styles.colors}>
-          {habitColors.map(({ hex, label }) => {
-            const selected = hex === draft.color;
-            return (
-              <Pressable
-                key={hex}
-                accessibilityRole="radio"
-                accessibilityLabel={label}
-                accessibilityState={{ checked: selected }}
-                onPress={() => update({ color: hex })}
-                style={[styles.ring, { borderColor: selected ? colors.text : 'transparent' }]}>
-                <View style={[styles.color, { backgroundColor: hex }]} />
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <IconPicker icon={draft.icon} color={draft.color} onChange={(icon) => update({ icon })} />
+      <ColorPicker color={draft.color} onChange={(color) => update({ color })} />
     </>
   );
 }
@@ -330,14 +279,9 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: 6 },
   stepBar: { flex: 1, height: 6, borderRadius: 3 },
   group: { gap: 8 },
-  input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 4, fontFamily: fonts.medium, fontSize: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center' },
   chipLabel: { fontSize: 14 },
-  icon: { flexBasis: '14%', flexGrow: 1, height: 52, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  colors: { flexDirection: 'row', justifyContent: 'space-between' },
-  ring: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  color: { width: 40, height: 40, borderRadius: 20 },
   option: { minHeight: 64, borderRadius: 16, borderWidth: 2, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
   days: { flexDirection: 'row', gap: 6 },

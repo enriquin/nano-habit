@@ -14,4 +14,9 @@ export interface ReminderPort {
   requestExact(): Promise<void>;
   /** Deja pendientes justo estos avisos, que vienen por orden de fecha. */
   replaceAll(reminders: Reminder[]): Promise<void>;
+  /**
+   * Avisa al pulsar un recordatorio, con los hábitos por los que era. También del que ha abierto la app.
+   * Devuelve cómo dejar de escuchar.
+   */
+  onOpened(listener: (habitIds: number[]) => void): () => void;
 }

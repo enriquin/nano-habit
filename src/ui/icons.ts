@@ -33,6 +33,10 @@ export const uiIcons = {
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   chart: 'M5 20V11M12 20V4M19 20v-6',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  rows: 'M4 5h16v5H4zM4 14h16v5H4z',
+  check: 'M5 12l5 5 9-10',
+  grip: 'M5 9h14M5 15h14',
   sliders:
     'M4 7h10M18 7h2M4 17h2M10 17h10M18 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM10 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
 } as const;

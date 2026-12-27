@@ -31,6 +31,7 @@ Para iOS y Android, sin cuentas y sin servidor.
 | | |
 |---|---|
 | ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. ¿Se te olvidó? Con las flechas corriges hasta hace 7 días. |
+| 🗂️ **Vista de iconos y grupos** | Cambia la semana por iconos grandes, y reúne hábitos en grupos, como «Medicamentos», para marcarlos juntos. |
 | 🔥 **Rachas justas** | Los días que no tocan no rompen la racha, y hoy tampoco hasta que termina. |
 | 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, el detalle de cada hábito y una tabla con todo tu histórico. |
 | 🔔 **Avisos con criterio** | A la hora que elijas y según la frecuencia: los diarios, cada día; los semanales, al acabar la semana; los mensuales, el último día del mes. |
@@ -98,7 +99,7 @@ Console. Antes del primero hay que:
 El despliegue automático (GitHub Actions, Google Play y TestFlight) está en
 [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
-La versión visible (`1.0.0`) se cambia en `app.json`. La clave de firma la guarda Expo.
+La versión visible se cambia en `app.json`, con los pasos de [CLAUDE.md](CLAUDE.md#subir-de-versión). La clave de firma la guarda Expo.
 
 ### Compilar en tu ordenador
 

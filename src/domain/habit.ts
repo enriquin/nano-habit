@@ -28,6 +28,8 @@ export type Habit = HabitDraft & {
   createdAt: Day;
   archivedAt: Day | null;
   pauses: Pause[];
+  /** Grupo en el que se presenta, o `null` si va suelto. */
+  groupId: number | null;
 };
 
 export type Mark = { habitId: number; day: Day };

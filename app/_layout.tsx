@@ -15,11 +15,13 @@ import { RepositoryContext, useQuery, useRepository } from '@/data/hooks';
 import type { Repository } from '@/data/repository';
 import { crashReporter } from '@/platform/crashReporter';
 import { startCrashReports } from '@/platform/useCrashReports';
+import { useReleaseNotes } from '@/platform/useReleaseNotes';
 import { useReminderSync } from '@/platform/useReminders';
 import { useTimeZoneReload } from '@/platform/useTimeZoneReload';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { useTheme } from '@/ui/theme';
 import { NameForm } from '@/ui/NameForm';
+import { ReleaseNotes } from '@/ui/ReleaseNotes';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -89,6 +91,7 @@ function Routes() {
   const { colors, scheme } = useTheme();
   const repository = useRepository();
   const { userName } = useQuery((r) => r.settings());
+  const { notes, dismiss } = useReleaseNotes(userName === null);
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -99,9 +102,16 @@ function Routes() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="habit/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="group/[id]/index"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }}
+          />
+          <Stack.Screen name="group/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="group/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="name" options={{ presentation: 'modal' }} />
         </Stack>
       )}
+      <ReleaseNotes notes={notes} onClose={dismiss} />
     </>
   );
 }

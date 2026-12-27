@@ -80,10 +80,10 @@ it('edita el nombre y Hoy saluda con él', async () => {
 it('importar una copia sin nombre conserva el actual', async () => {
   const repository = await setup();
   repository.updateSettings({ userName: 'Fernando' });
-  const { habits, entries, settings } = repository.exportData();
-  repository.importData({ habits, entries, settings: { ...settings, userName: null } });
+  const { settings, ...data } = repository.exportData();
+  repository.importData({ ...data, settings: { ...settings, userName: null } });
   expect(repository.settings().userName).toBe('Fernando');
-  repository.importData({ habits, entries, settings: { ...settings, userName: 'Ana' } });
+  repository.importData({ ...data, settings: { ...settings, userName: 'Ana' } });
   expect(repository.settings().userName).toBe('Ana');
 });
 
@@ -162,12 +162,18 @@ it('si las notificaciones están bloqueadas ofrece abrir los ajustes del sistema
 it('cambia el orden de los hábitos', async () => {
   const repository = await setup();
   repository.createHabit(draft({ name: 'Correr' }), TODAY);
-  await press('Orden de los hábitos');
-  expect(await screen.findByRole('button', { name: 'Subir Lectura' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Bajar Correr' })).toBeDisabled();
-  await press('Subir Correr');
+  await press('Ordenar y agrupar');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Correr' }));
+  expect(screen.getByText('Puesto 2 de 2')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bajar' })).toBeDisabled();
+  await press('Subir');
   expect(repository.activeHabits().map(({ name }) => name)).toEqual(['Correr', 'Lectura']);
-  expect(screen.getByRole('button', { name: 'Subir Correr' })).toBeDisabled();
+  // Las opciones no cambian de sitio: repetir el toque no puede pulsar otra.
+  expect(screen.getByText('Puesto 1 de 2')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Subir' })).toBeDisabled();
+  await press('Cancelar');
+  await press('Volver');
+  expect(await screen.findByRole('header', { name: 'Ajustes' })).toBeOnTheScreen();
 });
 
 it('restaura un hábito archivado', async () => {

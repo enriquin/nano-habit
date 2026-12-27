@@ -17,6 +17,7 @@ async function populated() {
   // Más filas de las que caben en una sola inserción.
   for (let i = 0; i < 700; i++) repository.toggleMark(daily, addDays(TODAY, -i));
   repository.toggleMark(days, TODAY);
+  repository.createGroup({ name: 'Deporte', icon: 'dumbbell', color: '#FFA24C' }, [days]);
   repository.archiveHabit(days, '2026-12-01');
   repository.restoreHabit(days, '2026-12-10');
   repository.archiveHabit(days, TODAY);
@@ -30,6 +31,7 @@ it('exportar, reinstalar e importar deja exactamente los mismos datos', async ()
 
   const { repository: fresh } = await openTestRepository();
   fresh.createHabit(draft({ name: 'Se sustituye' }), TODAY);
+  fresh.createGroup({ name: 'También se sustituye', icon: 'pill', color: '#FF8FA3' }, [1]);
   fresh.importData(parseBackup(file));
 
   expect(fresh.exportData()).toEqual(original.exportData());
@@ -47,6 +49,23 @@ it('si la importación falla a medias no se pierde nada', async () => {
 
   expect(() => repository.importData(broken)).toThrow();
   expect(repository.exportData()).toEqual(before);
+});
+
+it('una copia de la 1.0.0, sin vista de Hoy, conserva la que se está usando', async () => {
+  const original = await populated();
+  const raw = JSON.parse(toJson(original.exportData(), new Date()));
+  delete raw.settings.todayView;
+
+  const { repository } = await openTestRepository();
+  repository.updateSettings({ todayView: 'icons' });
+  repository.importData(parseBackup(JSON.stringify(raw)));
+  expect(repository.settings()).toEqual({ ...original.settings(), todayView: 'icons' });
+  expect(repository.allHabits()).toEqual(original.allHabits());
+
+  // Si la copia sí la trae, manda la copia.
+  raw.settings.todayView = 'week';
+  repository.importData(parseBackup(JSON.stringify(raw)));
+  expect(repository.settings().todayView).toBe('week');
 });
 
 it('una copia vacía es válida', async () => {

@@ -4,9 +4,9 @@ import { Icon } from './Icon';
 import type { UiIconKey } from './icons';
 import { useTheme } from './theme';
 
-type Props = { icon: UiIconKey; label: string; onPress: () => void; filled?: boolean; disabled?: boolean };
+type Props = { icon: UiIconKey; label: string; onPress: () => void; /** Con el color de acento. */ filled?: boolean; /** Con un fondo discreto. */ raised?: boolean; disabled?: boolean };
 
-export function IconButton({ icon, label, onPress, filled = false, disabled = false }: Props) {
+export function IconButton({ icon, label, onPress, filled = false, raised = false, disabled = false }: Props) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -15,7 +15,7 @@ export function IconButton({ icon, label, onPress, filled = false, disabled = fa
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, filled && { backgroundColor: colors.accent }, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.button, raised && { backgroundColor: colors.surfaceRaised }, filled && { backgroundColor: colors.accent }, pressed && styles.pressed]}>
       <Icon name={icon} size={filled ? 24 : 22} color={filled ? colors.onAccent : disabled ? colors.textDisabled : colors.text} />
     </Pressable>
   );

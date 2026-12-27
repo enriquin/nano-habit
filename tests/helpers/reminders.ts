@@ -26,6 +26,23 @@ export class FakePort implements ReminderPort {
     this.punctual = true;
   };
 
+  private listener?: (habitIds: number[]) => void;
+
+  /** Aviso que ha abierto la app: se entrega en cuanto alguien escucha, como en el móvil. */
+  launchedBy: number[] | null = null;
+
+  onOpened = (listener: (habitIds: number[]) => void) => {
+    this.listener = listener;
+    if (this.launchedBy) listener(this.launchedBy);
+    this.launchedBy = null;
+    return () => {
+      this.listener = undefined;
+    };
+  };
+
+  /** Simula que se pulsa un aviso de esos hábitos. */
+  open = (habitIds: number[]) => this.listener?.(habitIds);
+
   replaceAll = async (reminders: Reminder[]) => {
     this.replacements += 1;
     this.scheduled = reminders;

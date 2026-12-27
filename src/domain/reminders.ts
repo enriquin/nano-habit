@@ -3,7 +3,14 @@ import { daysOf, isPending, isPeriodic, periodOf, type Habit, type Marks } from 
 import type { Settings } from './settings';
 
 /** `night` y `morning` son los avisos generales; `habit`, el de un hábito con hora propia. */
-export type Reminder = { kind: 'night' | 'morning' | 'habit'; at: Date; title: string; body: string };
+export type Reminder = {
+  kind: 'night' | 'morning' | 'habit';
+  at: Date;
+  title: string;
+  body: string;
+  /** Hábitos por los que avisa, para abrir su grupo al pulsarlo. */
+  habitIds: number[];
+};
 
 /** Los avisos generales de hábitos diarios y de días concretos se programan para dos semanas. */
 export const REMINDER_DAYS = 14;
@@ -66,6 +73,8 @@ function dueOn(input: Input, day: Day): { regular: Habit[]; closing: Habit[]; al
 const timedOn = (input: Input, day: Day) =>
   pendingOn(input, day).filter(isTimed).filter((habit) => isReminderDay(habit, day, input.settings));
 
+const idsOf = (habits: Habit[]) => habits.map(({ id }) => id);
+
 const namesOf = (habits: Habit[]) => habits.map(({ name }) => name).join(', ');
 
 /** 'Hoy termina la semana', 'Hoy termina el mes' o 'Hoy terminan la semana y el mes'. */
@@ -111,12 +120,13 @@ function planGeneral(input: Input): Reminder[] {
               at,
               title: `Llevas ${missed} ${missed === 1 ? 'día' : 'días'} sin marcar`,
               body: closing.length > 0 ? `${ending} y te falta: ${namesOf(closing)}` : 'Hoy es buen momento para retomarlo.',
+              habitIds: idsOf(all),
             }
-          : { kind: 'morning', at, title: ending, body: `Te falta: ${namesOf(closing)}` },
+          : { kind: 'morning', at, title: ending, body: `Te falta: ${namesOf(closing)}`, habitIds: idsOf(closing) },
       );
     }
     if (settings.nightEnabled && (inWindow ? all : closing).length > 0) {
-      reminders.push({ kind: 'night', at: atTime(day, settings.nightTime), title: 'Hoy te falta marcar', body: namesOf(all) });
+      reminders.push({ kind: 'night', at: atTime(day, settings.nightTime), title: 'Hoy te falta marcar', body: namesOf(all), habitIds: idsOf(all) });
     }
 
     if (hasMarks(input, day)) missed = 0;
@@ -134,12 +144,16 @@ function planTimed(input: Input): Reminder[] {
   return Array.from({ length: PLAN_DAYS }, (_, i) => addDays(today, i)).flatMap((day) => {
     const due = timedOn(input, day);
     return [...new Set(due.map(({ reminderTime }) => reminderTime))].map(
-      (time): Reminder => ({
-        kind: 'habit',
-        at: atTime(day, time),
-        title: namesOf(due.filter(({ reminderTime }) => reminderTime === time)),
-        body: 'Es la hora. Márcalo cuando lo hagas.',
-      }),
+      (time): Reminder => {
+        const habits = due.filter(({ reminderTime }) => reminderTime === time);
+        return {
+          kind: 'habit',
+          at: atTime(day, time),
+          title: namesOf(habits),
+          body: 'Es la hora. Márcalo cuando lo hagas.',
+          habitIds: idsOf(habits),
+        };
+      },
     );
   });
 }

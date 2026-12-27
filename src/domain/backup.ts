@@ -1,12 +1,21 @@
 import { isValidDay, isValidTime, type Day } from './day';
+import { isValidGroupName, type Group } from './groups';
 import { isValidName, isValidSchedule, type Habit, type Pause } from './habit';
 import { parseSettings, type Settings } from './settings';
 
 export type Entry = { habitId: number; day: Day; value: number; note: string | null };
 
-export type BackupData = { habits: Habit[]; entries: Entry[]; settings: Settings };
+/** `todayView` falta en las copias de la 1.0.0, que no tenía la vista de iconos. */
+type BackupSettings = Omit<Settings, 'todayView'> & Partial<Pick<Settings, 'todayView'>>;
+
+export type BackupData = { groups: Group[]; habits: Habit[]; entries: Entry[]; settings: BackupSettings };
 
 const APP = 'nano-habit';
+/**
+ * Las versiones publicadas rechazan las copias con un número mayor que el suyo, pero ignoran los campos
+ * que no conocen. Por eso lo nuevo se añade como campo opcional, sin subir este número: solo se sube si
+ * una app anterior interpretaría mal los datos.
+ */
 export const BACKUP_VERSION = 4;
 
 export const toJson = (data: BackupData, exportedAt: Date): string =>
@@ -44,7 +53,16 @@ export function parseBackup(text: string): BackupData {
   }
   if (!Array.isArray(raw.habits) || !Array.isArray(raw.entries)) throw new BackupError('La copia está incompleta.');
 
-  const habits = raw.habits.map(parseHabit);
+  // La 1.0.0 no tenía grupos.
+  const groups = Array.isArray(raw.groups) ? raw.groups.map(parseGroup) : [];
+  const groupIds = new Set(groups.map(({ id }) => id));
+  if (groupIds.size !== groups.length) throw new BackupError('La copia tiene grupos repetidos.');
+
+  const habits = raw.habits.map((item) => {
+    const habit = parseHabit(item);
+    // Si su grupo no está en la copia, el hábito queda suelto: no es motivo para no importarlo.
+    return habit.groupId === null || groupIds.has(habit.groupId) ? habit : { ...habit, groupId: null };
+  });
   const ids = new Set(habits.map(({ id }) => id));
   if (ids.size !== habits.length) throw new BackupError('La copia tiene hábitos repetidos.');
 
@@ -57,7 +75,9 @@ export function parseBackup(text: string): BackupData {
     return entry;
   });
 
-  return { habits, entries, settings: parseSettings(isRecord(raw.settings) ? raw.settings : {}) };
+  const rawSettings = isRecord(raw.settings) ? raw.settings : {};
+  const { todayView, ...settings } = parseSettings(rawSettings);
+  return { groups, habits, entries, settings: { ...settings, ...(rawSettings.todayView === todayView && { todayView }) } };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -65,8 +85,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
 
+const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
 const isPause = (value: unknown): value is Pause =>
   isRecord(value) && isValidDay(value.from) && isValidDay(value.to) && value.from < value.to;
+
+function parseGroup(raw: unknown): Group {
+  if (isRecord(raw)) {
+    const { id, name, icon, color } = raw;
+    if (isId(id) && typeof name === 'string' && isValidGroupName(name) && typeof icon === 'string' && isColor(color)) {
+      return { id, name, icon, color };
+    }
+  }
+  throw new BackupError('La copia tiene un grupo con datos no válidos.');
+}
 
 function parseHabit(raw: unknown): Habit {
   if (isRecord(raw)) {
@@ -82,8 +114,7 @@ function parseHabit(raw: unknown): Habit {
       typeof name === 'string' &&
       isValidName(name) &&
       typeof icon === 'string' &&
-      typeof color === 'string' &&
-      /^#[0-9a-f]{6}$/i.test(color) &&
+      isColor(color) &&
       (scheduleType === 'daily' || scheduleType === 'days' || scheduleType === 'weekly' || scheduleType === 'monthly') &&
       Array.isArray(scheduleDays) &&
       scheduleDays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
@@ -98,6 +129,7 @@ function parseHabit(raw: unknown): Habit {
     ) {
       const habit: Habit = {
         id, name, icon, color, scheduleType, scheduleDays, reminderTime, createdAt, archivedAt,
+        groupId: isId(raw.groupId) ? raw.groupId : null,
         pauses: pauses.map(({ from, to }) => ({ from, to })),
         timesPerPeriod: timesPerPeriod as number,
         sortOrder: sortOrder as number,

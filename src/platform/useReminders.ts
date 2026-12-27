@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useRepository } from '@/data/hooks';
@@ -23,6 +23,12 @@ export function useReminderSync() {
       subscription.remove();
     };
   }, [repository]);
+}
+
+/** Llama a `onOpened` al pulsar un aviso, también si es el que ha abierto la app. */
+export function useOpenedReminder(onOpened: (habitIds: number[]) => void) {
+  const handle = useEffectEvent(onOpened);
+  useEffect(() => reminderPort.onOpened((habitIds) => handle(habitIds)), []);
 }
 
 /** Lee algo del sistema, y lo relee al volver a la app: también tras un diálogo o los ajustes. */

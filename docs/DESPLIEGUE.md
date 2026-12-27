@@ -51,6 +51,8 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 
 ## Publicar
 
+Antes hay que subir la versión y aprobar el texto de novedades: los pasos están en [CLAUDE.md](../CLAUDE.md#subir-de-versión).
+
 Desde *Actions* → *Run workflow*, o con un tag, que lanza los dos:
 
 ```powershell
