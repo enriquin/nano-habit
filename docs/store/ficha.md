@@ -57,12 +57,12 @@ Primera versión de Nano Habits: hábitos diarios, semanales y mensuales, rachas
 
 ## Gráficos
 
-En [`graficos/`](graficos): icono de 512 × 512, gráfico de funciones de 1024 × 500 y seis capturas de
-1080 × 1920, numeradas en el orden en que conviene subirlas. Las pantallas salen de la vista web de
-desarrollo con datos de ejemplo; conviene compararlas con la app en un móvil antes de publicar.
+En [`graficos/`](graficos): icono de 512 × 512, gráfico de funciones de 1024 × 500 y ocho capturas de
+1080 × 1920, numeradas en el orden en que conviene subirlas. Las genera [`scripts/capturas.py`](../../scripts/capturas.py)
+desde la vista web de desarrollo, con datos de ejemplo.
 
 Para el App Store hay seis capturas de 1206 × 2622 en [`graficos/iphone/`](graficos/iphone), con las
-mismas pantallas y los mismos datos de ejemplo.
+pantallas de la 1.0.0. Hay que rehacerlas al enviar la 1.1.0 a Apple.
 
 ## Categoría y contacto
 
