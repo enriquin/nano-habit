@@ -11,6 +11,10 @@
       "bundleIdentifier": "com.intnovaction.nanohabit",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "es",
+        "CFBundleLocalizations": ["es"]
       }
     },
     "android": {

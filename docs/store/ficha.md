@@ -61,8 +61,8 @@ En [`graficos/`](graficos): icono de 512 × 512, gráfico de funciones de 1024 �
 1080 × 1920, numeradas en el orden en que conviene subirlas. Las genera [`scripts/capturas.py`](../../scripts/capturas.py)
 desde la vista web de desarrollo, con datos de ejemplo.
 
-Para el App Store hay seis capturas de 1206 × 2622 en [`graficos/iphone/`](graficos/iphone), con las
-pantallas de la 1.0.0. Hay que rehacerlas al enviar la 1.1.0 a Apple.
+Para el App Store hay ocho capturas de 1320 × 2868 en [`graficos/iphone/`](graficos/iphone), hechas con el mismo
+programa y los mismos datos de ejemplo (`python scripts/capturas.py iphone`).
 
 ## Categoría y contacto
 
