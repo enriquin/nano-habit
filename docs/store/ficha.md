@@ -62,7 +62,8 @@ En [`graficos/`](graficos): icono de 512 × 512, gráfico de funciones de 1024 �
 desde la vista web de desarrollo, con datos de ejemplo.
 
 Para el App Store hay ocho capturas de 1320 × 2868 en [`graficos/iphone/`](graficos/iphone), hechas con el mismo
-programa y los mismos datos de ejemplo (`python scripts/capturas.py iphone`).
+programa y los mismos datos de ejemplo (`python scripts/capturas.py iphone`). En
+[`mediano/`](graficos/iphone/mediano) están las mismas a 1206 × 2622 (`iphone-mediano`), que Apple exige aparte.
 
 ## Categoría y contacto
 

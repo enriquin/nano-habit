@@ -1,7 +1,7 @@
 """Genera las capturas de las tiendas (docs/store/graficos) desde la vista web, con datos de ejemplo.
 
 Necesita Playwright para Python y la app en marcha:  npx expo start --port 8081
-Uso:  python scripts/capturas.py iphone|android [http://localhost:8081]
+Uso:  python scripts/capturas.py iphone|iphone-mediano|android [http://localhost:8081]
 """
 import base64, datetime as dt, json, pathlib, random, sys, tempfile
 
@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TARGET = sys.argv[1] if len(sys.argv) > 1 else ''
-if TARGET not in ('iphone', 'android'):
+if TARGET not in ('iphone', 'iphone-mediano', 'android'):
     sys.exit(__doc__)
 URL = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:8081'
 NOW = dt.datetime(2026, 12, 25, 18, 0)
@@ -18,12 +18,15 @@ TODAY = NOW.date()
 # Cada punto de la app son justo 3 píxeles, como en un móvil real: con una escala con decimales, los bordes salen
 # borrosos. El móvil ocupa casi todo el ancho y se sale por abajo, para que se lea bien en miniatura.
 SCALE = 3
+# Apple pide la pantalla mediana y usa la grande para los demás tamaños: si solo está la mediana, la estira.
 OUT, CANVAS, WIDTH, TOP = {
     'iphone': (ROOT / 'docs/store/graficos/iphone', (1320, 2868), 390, 520),
+    'iphone-mediano': (ROOT / 'docs/store/graficos/iphone/mediano', (1206, 2622), 372, 490),
     'android': (ROOT / 'docs/store/graficos', (1440, 2560), 412, 520),
 }[TARGET]
 BEZEL = 15
 HEIGHT = (CANVAS[1] - TOP - BEZEL) // SCALE
+OUT.mkdir(parents=True, exist_ok=True)
 
 
 def example_backup():
@@ -81,8 +84,8 @@ def frame(browser, name, title, subtitle, shot):
       @font-face {{ font-family: T; src: url(data:font/ttf;base64,{font('space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}) }}
       @font-face {{ font-family: I; src: url(data:font/ttf;base64,{font('inter/400Regular/Inter_400Regular.ttf')}) }}
       body {{ margin: 0; height: {CANVAS[1]}px; background: #101214; text-align: center; position: relative; overflow: hidden }}
-      h1 {{ font: 120px/120px T; letter-spacing: -2px; color: #fff; margin: 0; padding-top: 92px }}
-      p {{ font: 50px/60px I; color: #B4BCC3; margin: 30px 0 0 }}
+      h1 {{ font: 120px/120px T; letter-spacing: -2px; color: #fff; margin: 0; padding-top: {TOP - 428}px }}
+      p {{ font: {min(50, CANVAS[0] * 0.038):.0f}px/60px I; color: #B4BCC3; margin: 30px 0 0 }}
       div {{ position: absolute; left: {side}px; top: {TOP}px; width: {WIDTH * SCALE}px; height: {CANVAS[1]}px; padding: {BEZEL}px {BEZEL}px 0;
         border-radius: 150px 150px 0 0; background: #08090a; box-shadow: 0 0 0 4px #59626a }}
       img {{ display: block; width: {WIDTH * SCALE}px; height: {HEIGHT * SCALE}px; border-radius: 135px 135px 0 0 }}
