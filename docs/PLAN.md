@@ -94,7 +94,7 @@ Setting (key, value)
 Dos avisos locales, con la hora que elija el usuario:
 
 - **Noche (22:00)**: "hoy te falta marcar".
-- **Mañana (9:00)**: "llevas X días sin marcar" o "hoy termina la semana / el mes".
+- **Mañana (9:00)**: "ayer se te pasó X", "llevas X días sin marcar" o "hoy termina la semana / el mes".
 
 Los días dependen de la frecuencia de cada hábito:
 
@@ -129,6 +129,10 @@ borra las alarmas o tras restaurar un backup.
 
 `ReminderSync` agrupa los cambios seguidos en una sola reprogramación. El permiso se pide al crear
 el primer hábito, no al abrir la app.
+
+**No fallar dos veces**: el aviso de la mañana nombra los hábitos diarios y de días concretos que fallaron la última
+vez que tocaban, aunque ese día se marcaran otros. Solo tras el primer fallo: si se repite, no insiste. Con dos o más
+días enteros sin marcar nada, manda la cuenta de días. Los que tienen recordatorio propio lo dicen en el suyo.
 
 Los días en que no toca ningún hábito ni avisan ni cuentan como días sin marcar.
 
@@ -263,11 +267,12 @@ cambiar una regla no afecta a las pantallas.
 | Racha, hábito semanal | Semanas seguidas que llegan al mínimo. La semana empieza en el día elegido en Ajustes |
 | Racha, hábito mensual | Meses naturales seguidos que llegan al mínimo |
 | Tiempo archivado | No rompe la racha ni baja el cumplimiento: ni esos días, ni en la racha las semanas o meses que los contienen. Si se marcan, suman |
+| Racha rota | En Hoy, el hábito dice cuánto ha cumplido últimamente, sin contar lo que está en curso: los días que tocaban de los últimos 21, o las últimas 12 semanas o 12 meses. La racha se rompe igual |
 | Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |
 | Lo que aún se puede cumplir | Hoy, la semana y el mes en curso nunca rompen una racha ni bajan el cumplimiento |
 | Cumplimiento | Hecho / previsto en la semana actual, las últimas 4 o las últimas 16, desde que existe el hábito. Las marcas anteriores a su creación suman, pero los demás días previos no son fallos. Los mensuales cuentan los meses completos que tocan ese periodo |
 | Cuándo se pide un hábito mensual | Entra en "Te falta" al acercarse fin de mes: la última semana si falta una vez, antes si faltan más |
-| Aviso de la mañana | Desde el primer día sin marcar, y al terminar la semana o el mes si falta algo |
+| Aviso de la mañana | Tras el primer fallo de un hábito, desde el primer día sin marcar nada, y al terminar la semana o el mes si falta algo |
 | "Sin marcar" | Ningún hábito marcado ese día |
 | Tema | Opción Sistema / Claro / Oscuro en Ajustes |
 

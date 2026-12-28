@@ -7,6 +7,9 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 
 - En Android, widget para la pantalla de inicio: muestra el progreso de hoy y la lista de hábitos, y se marcan con un toque sin abrir la app. Se puede cambiar de tamaño y sigue el tema elegido en Ajustes.
 - Al tocar un grupo en el widget se abre solo su panel, encima de la pantalla de inicio, para marcar sus hábitos.
+- Si se te pasa un hábito, la app te lo dice a la mañana siguiente para que no falles dos veces seguidas, aunque hayas marcado los demás. Avisa una vez por fallo. Si el hábito tiene su propia hora, te lo dice en ese aviso.
+- Al romperse la racha de un hábito, Hoy muestra lo que has cumplido últimamente, por ejemplo «Has cumplido 19 de 21 días», en vez de «Aún sin racha». Los semanales cuentan semanas y los mensuales, meses.
+- Un hábito semanal o mensual sin marcas dice «Nada esta semana» o «Nada este mes», en vez de «0 de 1».
 
 ## 1.1.0
 

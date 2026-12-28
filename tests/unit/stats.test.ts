@@ -1,10 +1,72 @@
-import { bestWeekday, compliance, heatmap, historyGrid, monthRange, rate, sumCompliance } from '@/domain/stats';
+import { addDays } from '@/domain/day';
+import { bestWeekday, compliance, describeHabitStreak, heatmap, historyGrid, monthRange, rate, sumCompliance } from '@/domain/stats';
+import { habitStreak } from '@/domain/streaks';
 import { layoutCells } from '@/ui/heatmapLayout';
 
 import { habit, marksOf } from '../helpers/habits';
 
 const TODAY = '2026-12-24'; // jueves
 const measure = (h: ReturnType<typeof habit>, days: string[], weeks = 1) => compliance(h, marksOf({ 1: days }), TODAY, 1, weeks);
+
+describe('racha rota', () => {
+  const describe21 = (h: ReturnType<typeof habit>, days: string[]) => {
+    const marks = marksOf({ 1: days });
+    return describeHabitStreak(h, marks, habitStreak(h, marks, TODAY, 1), TODAY, 1);
+  };
+  /** Todos los días anteriores a hoy, de `from` a `count` días atrás, menos los que se indiquen. */
+  const daysBack = (count: number, except: number[] = []) =>
+    Array.from({ length: count }, (_, i) => i + 1).filter((n) => !except.includes(n)).map((n) => addDays(TODAY, -n));
+
+  it('dice cuánto se ha cumplido de 21 días', () => {
+    const old = habit({ createdAt: '2026-10-01' });
+    // Racha de 60, un fallo, cinco días cumplidos y otro fallo ayer.
+    expect(describe21(old, daysBack(67, [1, 7]))).toBe('Has cumplido 19 de 21 días. Retómalo hoy');
+    // Al salir el primero de los 21 días, deja de contar.
+    expect(describe21(old, daysBack(67, [1, 22]))).toBe('Has cumplido 20 de 21 días. Retómalo hoy');
+  });
+
+  it('en un hábito nuevo cuenta solo desde que se creó', () => {
+    expect(describe21(habit({ createdAt: addDays(TODAY, -10) }), daysBack(10, [1]))).toBe('Has cumplido 9 de 10 días. Retómalo hoy');
+  });
+
+  it('en días concretos cuenta los previstos, y pide retomarlo el siguiente que toca', () => {
+    const marks = ['2026-12-18', '2026-12-21'];
+    const lxv = { scheduleType: 'days', scheduleDays: [1, 3, 5], createdAt: '2026-12-16' } as const;
+    expect(describe21(habit({ ...lxv, scheduleDays: [...lxv.scheduleDays] }), marks)).toBe('Has cumplido 2 de 4 días. Retómalo el viernes');
+    expect(describe21(habit({ ...lxv, scheduleDays: [1, 3, 4, 5] }), marks)).toBe('Has cumplido 2 de 5 días. Retómalo hoy');
+  });
+
+  it('no enseña un cero, ni cambia los que siguen en racha o los nuevos', () => {
+    const old = habit({ createdAt: '2026-10-01' });
+    expect(describe21(old, ['2026-10-01'])).toBe('Sin racha ahora. Retómalo hoy');
+    expect(describe21(old, daysBack(3))).toBe('Llevas 3 días en racha');
+    expect(describe21(old, [])).toBe('Aún sin racha');
+  });
+
+  it('en semanales cuenta semanas, sin la que está en curso', () => {
+    const weekly = habit({ scheduleType: 'weekly', timesPerPeriod: 2, createdAt: '2026-06-01' });
+    // Lunes y martes de cada una de las 15 semanas anteriores, menos la última.
+    const weeks = Array.from({ length: 14 }, (_, i) => addDays('2026-12-07', -7 * i)).flatMap((monday) => [monday, addDays(monday, 1)]);
+    expect(describe21(weekly, weeks)).toBe('Has cumplido 11 de 12 semanas');
+    // Una semana a medias no llega al mínimo, y la de ahora no cuenta ni a favor ni en contra.
+    expect(describe21(weekly, [...weeks, '2026-12-14', '2026-12-21'])).toBe('Has cumplido 11 de 12 semanas');
+    expect(describe21(weekly, [...weeks, '2026-12-21', '2026-12-22'])).toBe('Llevas 1 semana en racha');
+  });
+
+  it('en semanales no cuenta como fallo la semana en que se creó o estuvo archivado', () => {
+    // Creado el jueves 26 de noviembre: esa semana no cuenta. Cumple la siguiente y falla las dos últimas.
+    const weekly = habit({ scheduleType: 'weekly', timesPerPeriod: 1, createdAt: '2026-11-26' });
+    expect(describe21(weekly, ['2026-12-02'])).toBe('Has cumplido 1 de 3 semanas');
+    const paused = { ...weekly, pauses: [{ from: '2026-12-08', to: '2026-12-10' }] };
+    expect(describe21(paused, ['2026-12-02'])).toBe('Has cumplido 1 de 2 semanas');
+  });
+
+  it('en mensuales cuenta meses', () => {
+    const monthly = habit({ scheduleType: 'monthly', timesPerPeriod: 1, createdAt: '2026-08-10' });
+    // Agosto no se vivió entero ni se cumplió; septiembre y octubre sí se cumplen, y noviembre falla.
+    expect(describe21(monthly, ['2026-09-05', '2026-10-31'])).toBe('Has cumplido 2 de 3 meses');
+  });
+});
 
 describe('cumplimiento', () => {
   it('hoy solo cuenta si está hecho', () => {

@@ -7,6 +7,7 @@ import { formatLongDay, monthName, startOfMonth, toDay, weekdayLetters, weekdayO
 import { commonGroup, slotsOf } from '@/domain/groups';
 import { countIn, daysOf, describeSchedule, isPeriodic, periodOf, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
+import { describeHabitStreak } from '@/domain/stats';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
 import { markFeedback } from '@/platform/haptics';
 import { answerCrashReports, useCrashReports } from '@/platform/useCrashReports';
@@ -171,11 +172,11 @@ export default function TodayScreen() {
                     streak={[
                       ...(isPeriodic(habit.scheduleType)
                         ? [
-                            `${countIn(periodOf(habit.scheduleType, selected, firstWeekday), habit, marks)} de ${habit.timesPerPeriod} ` +
+                            `${describeCount(countIn(periodOf(habit.scheduleType, selected, firstWeekday), habit, marks), habit.timesPerPeriod)} ` +
                               (habit.scheduleType === 'monthly' ? describeMonth(selected, today) : week.includes(today) ? 'esta semana' : 'esa semana'),
                           ]
                         : []),
-                      describeStreak(streaks.get(habit.id) ?? NO_STREAK, habit.scheduleType),
+                      describeHabitStreak(habit, marks, streaks.get(habit.id) ?? NO_STREAK, today, firstWeekday),
                     ].join(' · ')}
                     onToggle={(day) => toggle(habit.id, day)}
                     onEdit={() => edit(habit.id)}
@@ -232,6 +233,9 @@ function describeProgress(done: number, total: number, isToday: boolean): string
   if (total === 0) return isToday ? 'Hoy no te toca ningún hábito' : 'Nada previsto ese día';
   return `${done} de ${total} ${total === 1 ? 'hábito' : 'hábitos'} ${isToday ? 'hoy' : 'ese día'}`;
 }
+
+/** 'Nada' anima más que '0 de 3'; el mínimo sale desde la primera marca. */
+const describeCount = (done: number, times: number) => (done === 0 ? 'Nada' : `${done} de ${times}`);
 
 const describeMonth = (day: Day, today: Day) =>
   startOfMonth(day) === startOfMonth(today) ? 'este mes' : `en ${monthName(day)}`;

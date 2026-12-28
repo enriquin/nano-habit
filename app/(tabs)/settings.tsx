@@ -170,7 +170,7 @@ export default function SettingsScreen() {
         <SwitchRow
           label="Aviso de la mañana"
           time={settings.morningTime}
-          detail="Te dice cuántos días llevas sin marcar"
+          detail="Si se te pasó un hábito o llevas días sin marcar"
           value={settings.morningEnabled}
           onChange={(morningEnabled) => repository.updateSettings({ morningEnabled })}
           onPressTime={() => setEditingTime('morningTime')}

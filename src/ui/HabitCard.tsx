@@ -10,6 +10,9 @@ import { Text } from './Text';
 import { inkFor, useTheme } from './theme';
 import { useLargeText } from './useLargeText';
 
+/** A partir de aquí, el texto de la racha no cabe junto al nombre sin cortarlo: va debajo. */
+const LONG_STREAK = 30;
+
 type Props = {
   habit: Habit;
   week: Day[];
@@ -25,8 +28,9 @@ type Props = {
 export function HabitCard({ habit, week, today, selected, markedDays, schedule, streak, onToggle, onEdit }: Props) {
   const { scheme } = useTheme();
   const large = useLargeText();
+  const below = large || streak.length > LONG_STREAK;
   const streakText = (
-    <Text variant="caption" color="textMuted" style={large ? undefined : styles.streak}>
+    <Text variant="caption" color="textMuted" style={below ? undefined : styles.streak}>
       {streak}
     </Text>
   );
@@ -44,9 +48,9 @@ export function HabitCard({ habit, week, today, selected, markedDays, schedule, 
           <Text variant="strong" numberOfLines={large ? 2 : 1} style={styles.name}>
             {habit.name}
           </Text>
-          {!large && streakText}
+          {!below && streakText}
         </View>
-        {large && streakText}
+        {below && streakText}
       </Pressable>
       <View style={styles.week}>
         {week.map((day) => (
@@ -70,7 +74,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 28, justifyContent: 'center', gap: 2 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1 },
-  // El texto de los semanales y mensuales es largo: baja de línea antes que comerse el nombre.
+  // Si aun así no cabe, baja de línea antes que comerse el nombre.
   streak: { maxWidth: '55%', textAlign: 'right' },
   week: { flexDirection: 'row', gap: 5 },
 });

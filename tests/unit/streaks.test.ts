@@ -135,7 +135,8 @@ describe('racha general', () => {
 
 it('se describe en singular y plural', () => {
   expect(describeStreak({ current: 1, best: 1 }, 'daily')).toBe('Llevas 1 día en racha');
-  expect(describeStreak({ current: 0, best: 1 }, 'days')).toBe('Aún sin racha');
+  expect(describeStreak({ current: 0, best: 0 }, 'days')).toBe('Aún sin racha');
+  expect(describeStreak({ current: 0, best: 1 }, 'weekly')).toBe('Sin racha ahora');
   expect(describeStreak({ current: 1, best: 1 }, 'weekly')).toBe('Llevas 1 semana en racha');
   expect(describeStreak({ current: 1, best: 1 }, 'monthly')).toBe('Llevas 1 mes en racha');
   expect(describeStreak({ current: 2, best: 2 }, 'monthly')).toBe('Llevas 2 meses en racha');

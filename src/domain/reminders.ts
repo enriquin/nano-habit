@@ -1,5 +1,5 @@
 import { addDays, atTime, dayOfMonth, toDay, weekdayNames, weekdayOf, type Day } from './day';
-import { daysOf, isPending, isPeriodic, periodOf, type Habit, type Marks } from './habit';
+import { daysOf, isPaused, isPending, isPeriodic, isScheduled, periodOf, type Habit, type Marks } from './habit';
 import type { Settings } from './settings';
 
 /** `night` y `morning` son los avisos generales; `habit`, el de un hábito con hora propia. */
@@ -97,7 +97,35 @@ function missedBefore(input: Input, day: Day): number {
   return missed;
 }
 
-/** Avisos de la noche (qué falta) y de la mañana (días sin marcar, y qué semana o mes termina hoy). */
+/**
+ * Día en que falló, si es el primer fallo tras cumplirlo o empezarlo; `null` si va al día o si ya
+ * falló más veces seguidas. Solo mira los días que tocaban, y no más atrás de cuando se restauró.
+ */
+function firstMiss(habit: Habit, marks: Marks, day: Day): Day | null {
+  const days = daysOf(marks, habit.id);
+  let missed: Day | null = null;
+  for (let d = addDays(day, -1); d >= habit.createdAt && !isPaused(habit, d); d = addDays(d, -1)) {
+    if (!isScheduled(habit, d)) continue;
+    if (days.has(d)) break;
+    if (missed) return null;
+    missed = d;
+  }
+  return missed;
+}
+
+/** Hábitos diarios y de días concretos que tocan ese día y fallaron, por primera vez, la vez anterior. */
+const slippedOn = (input: Input, day: Day) =>
+  pendingOn(input, day).filter((habit) => !isPeriodic(habit.scheduleType) && firstMiss(habit, input.marks, day) !== null);
+
+/** 'Ayer se te pasó Lectura', o 'La última vez…' si entre medias hubo días que no tocaban. */
+function describeSlip(slipped: Habit[], marks: Marks, day: Day): string {
+  const yesterday = slipped.every((habit) => firstMiss(habit, marks, day) === addDays(day, -1));
+  return `${yesterday ? 'Ayer' : 'La última vez'} se te ${slipped.length === 1 ? 'pasó' : 'pasaron'} ${namesOf(slipped)}`;
+}
+
+const SLIP_BODY = 'Hoy es el día importante: no lo dejes pasar.';
+
+/** Avisos de la noche (qué falta) y de la mañana (primer fallo o días sin marcar, y qué semana o mes termina hoy). */
 function planGeneral(input: Input): Reminder[] {
   const { settings, now } = input;
   const today = toDay(now);
@@ -109,21 +137,32 @@ function planGeneral(input: Input): Reminder[] {
     const { all, regular, closing } = dueOn(input, day);
     const inWindow = i < REMINDER_DAYS;
 
-    const retake = inWindow && regular.length > 0 && missed > 0;
-    if (settings.morningEnabled && (retake || closing.length > 0)) {
+    // Con varios días en blanco se dice cuántos son; si no, qué hábitos fallaron por primera vez.
+    const unmarked = inWindow && regular.length > 0 ? missed : 0;
+    const slipped = inWindow && unmarked <= 1 ? slippedOn(input, day) : [];
+    if (settings.morningEnabled && (unmarked > 0 || slipped.length > 0 || closing.length > 0)) {
       const at = atTime(day, settings.morningTime);
       const ending = describeClosing(closing);
-      reminders.push(
-        retake
-          ? {
-              kind: 'morning',
-              at,
-              title: `Llevas ${missed} ${missed === 1 ? 'día' : 'días'} sin marcar`,
-              body: closing.length > 0 ? `${ending} y te falta: ${namesOf(closing)}` : 'Hoy es buen momento para retomarlo.',
-              habitIds: idsOf(all),
-            }
-          : { kind: 'morning', at, title: ending, body: `Te falta: ${namesOf(closing)}`, habitIds: idsOf(closing) },
-      );
+      const alsoClosing = closing.length > 0 && `${ending} y te falta: ${namesOf(closing)}`;
+      if (slipped.length > 0) {
+        reminders.push({
+          kind: 'morning',
+          at,
+          title: describeSlip(slipped, input.marks, day),
+          body: alsoClosing || SLIP_BODY,
+          habitIds: idsOf([...slipped, ...closing]),
+        });
+      } else if (unmarked > 0) {
+        reminders.push({
+          kind: 'morning',
+          at,
+          title: `Llevas ${unmarked} ${unmarked === 1 ? 'día' : 'días'} sin marcar`,
+          body: alsoClosing || 'Hoy es buen momento para retomarlo.',
+          habitIds: idsOf(all),
+        });
+      } else {
+        reminders.push({ kind: 'morning', at, title: ending, body: `Te falta: ${namesOf(closing)}`, habitIds: idsOf(closing) });
+      }
     }
     if (settings.nightEnabled && (inWindow ? all : closing).length > 0) {
       reminders.push({ kind: 'night', at: atTime(day, settings.nightTime), title: 'Hoy te falta marcar', body: namesOf(all), habitIds: idsOf(all) });
@@ -143,14 +182,16 @@ function planTimed(input: Input): Reminder[] {
   const today = toDay(input.now);
   return Array.from({ length: PLAN_DAYS }, (_, i) => addDays(today, i)).flatMap((day) => {
     const due = timedOn(input, day);
+    const slipped = slippedOn(input, day);
     return [...new Set(due.map(({ reminderTime }) => reminderTime))].map(
       (time): Reminder => {
         const habits = due.filter(({ reminderTime }) => reminderTime === time);
+        const missed = habits.filter((habit) => slipped.includes(habit));
         return {
           kind: 'habit',
           at: atTime(day, time),
           title: namesOf(habits),
-          body: 'Es la hora. Márcalo cuando lo hagas.',
+          body: missed.length > 0 ? `${describeSlip(missed, input.marks, day)}. ${SLIP_BODY}` : 'Es la hora. Márcalo cuando lo hagas.',
           habitIds: idsOf(habits),
         };
       },

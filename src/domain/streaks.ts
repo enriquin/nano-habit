@@ -102,9 +102,10 @@ export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWe
   return longestRun(results);
 }
 
-/** 'Llevas 3 días en racha', o 'Aún sin racha' si no hay ninguna en curso. */
-export function describeStreak({ current }: Streak, scheduleType: Habit['scheduleType'] = 'daily'): string {
-  return current === 0 ? 'Aún sin racha' : `Llevas ${current} ${streakUnit(current, scheduleType)} en racha`;
+/** 'Llevas 3 días en racha'. Sin ninguna en curso, distingue si nunca la hubo o si se rompió. */
+export function describeStreak({ current, best }: Streak, scheduleType: Habit['scheduleType'] = 'daily'): string {
+  if (current === 0) return best === 0 ? 'Aún sin racha' : 'Sin racha ahora';
+  return `Llevas ${current} ${streakUnit(current, scheduleType)} en racha`;
 }
 
 export function streakUnit(count: number, scheduleType: Habit['scheduleType']): string {

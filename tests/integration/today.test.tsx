@@ -104,7 +104,7 @@ describe('flechas de día', () => {
     const id = repository.createHabit(draft({ scheduleType: 'monthly', timesPerPeriod: 2 }), '2026-11-01');
     repository.toggleMark(id, '2026-11-10');
     await renderApp(repository);
-    expect(screen.getByText(/^0 de 2 este mes/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Nada este mes/)).toBeOnTheScreen();
     await back();
     expect(screen.getByText(/^1 de 2 en noviembre/)).toBeOnTheScreen();
 
@@ -225,7 +225,7 @@ it('crea un hábito mensual y sigue lo que lleva el mes', async () => {
   expect(screen.getByText('Voluntariado · al menos 2 veces al mes')).toBeOnTheScreen();
   await pressButton('Crear hábito');
 
-  expect(await screen.findByText('0 de 2 este mes · Aún sin racha')).toBeOnTheScreen();
+  expect(await screen.findByText('Nada este mes · Aún sin racha')).toBeOnTheScreen();
   await press('Voluntariado, martes 22, antes de empezar');
   await press('Voluntariado, jueves 24, pendiente');
   expect(screen.getByText('2 de 2 este mes · Llevas 1 mes en racha')).toBeOnTheScreen();

@@ -1,6 +1,6 @@
-import { addDays, monthOf, shortMonth, startOfMonth, startOfWeek, weekOf, weekdayOf, type Day, type Weekday } from './day';
-import { activeDays, daysOf, isMarked, isPeriodic, isScheduled, startOf, type Habit, type Marks } from './habit';
-import { periodsBetween, periodTarget } from './streaks';
+import { addDays, monthOf, shortMonth, startOfMonth, startOfWeek, weekOf, weekdayNames, weekdayOf, type Day, type Weekday } from './day';
+import { activeDays, countIn, daysOf, isMarked, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
+import { describeStreak, periodsBetween, periodTarget, streakUnit, type Streak } from './streaks';
 
 export type Compliance = { done: number; expected: number };
 
@@ -49,6 +49,56 @@ export const sumCompliance = (items: Compliance[]): Compliance =>
     done: 0,
     expected: 0,
   });
+
+/** Cuánto se mira atrás para decir lo cumplido cuando la racha se rompe: días, o semanas o meses. */
+export const RECENT_DAYS = 21;
+export const RECENT_PERIODS = 12;
+
+/** Lo cumplido de los últimos días previstos, sin hoy. */
+function recentDays(habit: Habit, marks: Marks, today: Day): Compliance {
+  const isActive = activeDays(habit, marks);
+  const expected = Array.from({ length: RECENT_DAYS }, (_, i) => addDays(today, -i - 1)).filter(
+    (day) => isActive(day) && isScheduled(habit, day),
+  );
+  return { done: expected.filter((day) => isMarked(marks, habit.id, day)).length, expected: expected.length };
+}
+
+/**
+ * Semanas o meses que llegaron al mínimo, sin el que está en curso. Los que el hábito no vivió enteros,
+ * porque se creó o estuvo archivado a medias, solo cuentan si se cumplieron.
+ */
+function recentPeriods(habit: Habit, type: PeriodType, marks: Marks, today: Day, firstWeekday: Weekday): Compliance {
+  const isActive = activeDays(habit, marks);
+  const total = { done: 0, expected: 0 };
+  let period = periodOf(type, today, firstWeekday);
+  for (let i = 0; i < RECENT_PERIODS; i++) {
+    period = periodOf(type, addDays(period[0], -1), firstWeekday);
+    const done = countIn(period, habit, marks) >= habit.timesPerPeriod;
+    if (done) total.done += 1;
+    if (done || period.every(isActive)) total.expected += 1;
+  }
+  return total;
+}
+
+/** 'hoy', o 'el viernes' si hoy no toca. */
+function nextTurn(habit: Habit, today: Day): string {
+  const next = Array.from({ length: 7 }, (_, i) => addDays(today, i)).find((day) => isScheduled(habit, day));
+  return next === undefined || next === today ? 'hoy' : `el ${weekdayNames[weekdayOf(next)]}`;
+}
+
+/**
+ * La racha del hábito. Si se rompió, dice cuánto se ha cumplido últimamente: un fallo suelto no borra lo
+ * conseguido. A los semanales y mensuales no se les pide retomarlo, porque Hoy ya dice cuánto les falta.
+ */
+export function describeHabitStreak(habit: Habit, marks: Marks, streak: Streak, today: Day, firstWeekday: Weekday): string {
+  const type = habit.scheduleType;
+  const text = describeStreak(streak, type);
+  if (streak.current > 0 || streak.best === 0) return text;
+  const { done, expected } = isPeriodic(type) ? recentPeriods(habit, type, marks, today, firstWeekday) : recentDays(habit, marks, today);
+  // Un cero desanima, y un pleno contradice que la racha esté rota.
+  const recent = done === 0 || done === expected ? text : `Has cumplido ${done} de ${expected} ${streakUnit(expected, type)}`;
+  return isPeriodic(type) ? recent : `${recent}. Retómalo ${nextTurn(habit, today)}`;
+}
 
 export type HeatLevel = 0 | 1 | 2 | 3;
 /** `level` es `null` en los días futuros. */
