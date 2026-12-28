@@ -67,6 +67,30 @@
         }
       ],
       "./plugins/with-backup-rules",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Habitos",
+              "label": "Hábitos de hoy",
+              "description": "Marca tus hábitos sin abrir la app",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-preview.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "./plugins/with-group-window",
       ["expo-observe", { "consent": "not-granted" }]
     ],
     "experiments": {

@@ -1,0 +1,66 @@
+import type { Repository } from '@/data/repository';
+import type { Day } from '@/domain/day';
+import { slotsOf, type Slot } from '@/domain/groups';
+import { isMarked, progressOn, type Marks } from '@/domain/habit';
+import type { ThemePreference } from '@/domain/settings';
+import { overallStreak, streakUnit } from '@/domain/streaks';
+
+import { dayStatus } from '../dayStatus';
+import { groupStatus } from '../groupStatus';
+
+/** Acción de las filas que marcan. Llega a `handleMark` con sus datos. */
+export const MARK_ACTION = 'MARK';
+
+export type WidgetCell = {
+  name: string;
+  icon: string;
+  color: string;
+  /** Lo que lee el lector de pantalla. */
+  label: string;
+  /** `optional`: se puede marcar, pero dejarlo vacío no es un fallo. `off`: hoy no toca. */
+  look: 'done' | 'pending' | 'optional' | 'off';
+  /** Solo en los grupos: '2 de 3'. */
+  count?: string;
+  /** Falta si hoy no se puede marcar. */
+  tap?: { action: string; data: Record<string, unknown> };
+};
+
+/** Todo lo que enseña el widget, sin saber aún en qué tamaño ni con qué colores. */
+export type WidgetView = { theme: ThemePreference; done: number; total: number; streak: string; cells: WidgetCell[] };
+
+export function widgetView(repository: Repository, today: Day): WidgetView {
+  const habits = repository.activeHabits();
+  const marks = repository.marks();
+  const { firstWeekday, theme } = repository.settings();
+  const { done, total } = progressOn(habits, marks, today, firstWeekday);
+  const { current } = overallStreak(repository.allHabits(), marks, today, firstWeekday);
+  return {
+    theme,
+    done,
+    total,
+    streak: current === 0 ? '' : `${current} ${streakUnit(current, 'daily')} en racha`,
+    cells: slotsOf(habits, repository.groups()).map((slot) => cellOf(slot, marks, today, firstWeekday)),
+  };
+}
+
+function cellOf(slot: Slot, marks: Marks, today: Day, firstWeekday: number): WidgetCell {
+  if (slot.kind === 'habit') {
+    const { id, name, icon, color } = slot.habit;
+    const marked = isMarked(marks, id, today);
+    const { excused, disabled, label } = dayStatus(slot.habit, today, today, marked);
+    return {
+      name, icon, color, label,
+      look: marked ? 'done' : disabled ? 'off' : excused ? 'optional' : 'pending',
+      tap: disabled ? undefined : { action: MARK_ACTION, data: { habitId: id, day: today, marked: !marked } },
+    };
+  }
+  const { id, name, icon, color } = slot.group;
+  const { state, optional, done, total, label } = groupStatus(slot.group, slot.habits, marks, today, today, firstWeekday);
+  return {
+    name, icon, color, label,
+    look: state === 'complete' ? 'done' : optional ? 'optional' : state === 'none' ? 'off' : 'pending',
+    count: optional ? 'Opcional' : state === 'none' ? 'No toca' : `${done} de ${total}`,
+    // El sistema abre la ventana al momento, sin esperar a que arranque el código de la app.
+    tap: { action: 'OPEN_URI', data: { uri: `nanohabit-grupo://${id}` } },
+  };
+}

@@ -111,6 +111,7 @@ unos 20 GB de disco. Desde la carpeta del proyecto, en Ubuntu:
 bash scripts/ubuntu/preparar.sh           # una vez: Node, JDK, SDK de Android y EAS CLI
 bash scripts/ubuntu/compilar.sh login     # una vez: sesión de Expo
 bash scripts/ubuntu/compilar.sh           # AAB para Google Play
+bash scripts/ubuntu/compilar.sh rapido    # APK para el emulador, en pocos minutos
 bash scripts/ubuntu/compilar.sh preview   # APK para probar
 bash scripts/ubuntu/compilar.sh development   # APK con recarga en caliente (npx expo start --dev-client)
 ```
@@ -119,6 +120,12 @@ El resultado queda en `builds/`, que no se sube a Git, firmado con la misma clav
 Ryzen 9 5950X, el APK tarda unos 15 minutos y el AAB, 25. Casi agota la memoria: cierra antes los
 programas pesados. Si aun así falla, usa menos hilos, por ejemplo `THREADS=2 bash scripts/ubuntu/compilar.sh`. Las herramientas se instalan en
 `~/nano-build`; para quitarlas, borra esa carpeta.
+
+`rapido` no pasa por EAS: conserva lo ya compilado y solo hace la arquitectura del emulador. Medido en ese
+mismo equipo, la primera vez tarda unos 8 minutos y las siguientes, entre 2 y 3; si cambian las dependencias
+o la configuración nativa, unos 6. Para un móvil, `ARCH=arm64-v8a bash scripts/ubuntu/compilar.sh rapido`.
+Va firmado con una clave de pruebas: no sirve para publicar y, para instalarlo donde ya haya un APK de EAS o
+de la tienda, antes hay que desinstalar la app, y se pierden sus datos.
 
 <details>
 <summary><b>Estructura del proyecto</b></summary>
@@ -130,7 +137,8 @@ programas pesados. Si aun así falla, usa menos hilos, por ejemplo `THREADS=2 ba
 | `src/data/` | Esquema, migraciones y repositorio de SQLite |
 | `src/platform/` | Notificaciones, archivos y vibración |
 | `src/ui/` | Componentes y tema |
-| `plugins/` | Reglas de copia de seguridad de Android |
+| `plugins/` | Android: reglas de copia de seguridad y ventana de los grupos que abre el widget |
+| `patches/` | Arreglos a dependencias, que se aplican al instalar (`patch-package`) |
 | `scripts/ubuntu/` | Compilación de Android en tu ordenador |
 | `tests/` | Unitarios e integración (con SQLite de verdad) |
 

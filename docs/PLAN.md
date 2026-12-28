@@ -16,7 +16,7 @@ cada día los que ha cumplido. Todo funciona en local, sin cuenta ni servidor.
 
 ### Fuera de alcance por ahora
 
-- **Widget de pantalla de inicio**: pospuesto (ver sección 9).
+- **Widget de pantalla de inicio en iOS**: pospuesto (ver sección 9).
 - Sincronización entre dispositivos, cuentas de usuario y backend.
 
 ## 2. Stack
@@ -50,7 +50,7 @@ Cuatro capas, con dependencias solo hacia abajo:
 3. **Datos**: esquema Drizzle, migraciones y repositorios sobre SQLite. El repositorio avisa de cada
    escritura y `useQuery` vuelve a leer; hace de `useLiveQuery`, que depende de eventos nativos de
    `expo-sqlite` y no se puede usar en los tests.
-4. **Puentes nativos**: notificaciones, backup y, más adelante, widget.
+4. **Puentes nativos**: notificaciones, backup y widget de Android.
 
 Estructura de carpetas prevista:
 
@@ -231,14 +231,24 @@ dispositivos reales lo que un test no puede demostrar:
   - Reanimated solo se usa directamente en `DayCell.tsx` y `ProgressBar.tsx`, pero `expo-router` y
     `expo-observe` dependen de él: quitarlo no ahorraría nada.
 
-## 9. Widget (pospuesto)
+## 9. Widget
 
-- **iOS**: WidgetKit con SwiftUI mediante un config plugin; datos compartidos por App Group.
-- **Android**: `react-native-android-widget` o Jetpack Glance.
-- Primera versión de solo lectura que abre la app. Marcar desde el widget obliga a escribir en
-  SQLite desde código nativo.
-- Implicación para ahora: conviene que la ubicación de la base de datos sea configurable, porque
-  en iOS tendrá que moverse al contenedor del App Group.
+**Android** (hecho), con `react-native-android-widget`:
+
+- La librería dibuja el widget como imagen a partir de componentes propios (`src/ui/widget`). No son de React
+  Native: sin hooks ni React Compiler.
+- Un toque arranca el código de la app en segundo plano, sin pantalla, y escribe con el mismo repositorio
+  (`src/platform/widget`). No hace falta tocar SQLite desde código nativo.
+- Es una lista: los nombres se leen enteros. Se probó con iconos en cuadrícula y se descartó.
+- Si no caben todas las filas, la lista llega al borde de abajo y deja una a medias, para que se note que se desliza.
+- Cada fila lleva el día que enseña y cómo debe quedar, no «cambia»: así, repetir el toque o tocar un widget que
+  aún enseña ayer no estropea nada.
+- Al cambiar de día se actualiza solo, con hasta media hora de retraso: es el mínimo de Android.
+- Los grupos se abren en una ventana aparte (`plugins/with-group-window.js`), con su propia tarea para que no salga
+  la app por detrás. Usa el mismo panel que la app, sin las opciones de editar.
+
+**iOS** (pospuesto): WidgetKit con SwiftUI mediante un config plugin; datos compartidos por App Group. La
+ubicación de la base de datos ya es configurable, porque tendrá que moverse a ese contenedor.
 
 ## 10. Decisiones tomadas
 

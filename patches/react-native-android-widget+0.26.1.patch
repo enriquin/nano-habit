@@ -1,0 +1,25 @@
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
+index a68fef1..fdc316f 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
+@@ -291,6 +291,20 @@ public class RNWidget {
+ 
+         collectionRemoteView.setPendingIntentTemplate(lists[collectionId], collectionPendingIntentTemplate);
+ 
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
++            // Reuse the list and send its items inline, so that it keeps its scroll position on every render.
++            ListRemoteViewsFactory factory = new ListRemoteViewsFactory(appContext, remoteAdapterIntent);
++            RemoteViews.RemoteCollectionItems.Builder items = new RemoteViews.RemoteCollectionItems.Builder()
++                .setHasStableIds(true)
++                .setViewTypeCount(1);
++            for (int i = 0; i < factory.getCount(); i++) {
++                items.addItem(factory.getItemId(i), factory.getViewAt(i));
++            }
++            remoteWidgetView.addStableView(R.id.rn_widget_collection_container, collectionRemoteView, collectionId);
++            remoteWidgetView.setRemoteAdapter(lists[collectionId], items.build());
++            return;
++        }
++
+         remoteWidgetView.addView(R.id.rn_widget_collection_container, collectionRemoteView);
+         remoteWidgetView.setRemoteAdapter(lists[collectionId], remoteAdapterIntent);
+     }

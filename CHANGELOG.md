@@ -5,6 +5,9 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 
 ## Sin publicar
 
+- En Android, widget para la pantalla de inicio: muestra el progreso de hoy y la lista de hábitos, y se marcan con un toque sin abrir la app. Se puede cambiar de tamaño y sigue el tema elegido en Ajustes.
+- Al tocar un grupo en el widget se abre solo su panel, encima de la pantalla de inicio, para marcar sus hábitos.
+
 ## 1.1.0
 
 - Nueva vista en Hoy: un icono grande por hábito, para marcar con un toque. El botón junto al + cambia entre esta vista y la semana, y la app recuerda la última elegida.

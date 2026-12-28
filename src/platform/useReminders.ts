@@ -5,14 +5,14 @@ import { useRepository } from '@/data/hooks';
 
 import { reminderPort } from './notifications';
 import type { ReminderPermission } from './reminderPort';
-import { ReminderSync } from './reminderSync';
+import { reminderSyncOf } from './reminderSync';
 
 /** Reprograma los avisos al arrancar, al volver a la app y con cada cambio en los datos. */
 export function useReminderSync() {
   const repository = useRepository();
 
   useEffect(() => {
-    const { refresh } = new ReminderSync(repository, reminderPort);
+    const { refresh } = reminderSyncOf(repository);
     refresh();
     const unsubscribe = repository.subscribe(refresh);
     const subscription = AppState.addEventListener('change', (state) => {

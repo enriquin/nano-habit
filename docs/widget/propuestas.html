@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget de Android: propuestas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{--bg:#101214;--surface:#1A1D21;--track:#2A2F35;--border:#3A4047;--text:#F2F4F5;--muted:#9AA3AB;--accent-text:#C6F24E;--wall:#33475B;--dim:.55}
+.light{--bg:#F5F6F4;--surface:#FFF;--track:#E1E5E0;--border:#C2C8C1;--text:#101214;--muted:#59626A;--accent-text:#4C6600;--wall:#AFC3D2;--dim:.85}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:36px 20px 56px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end;margin-bottom:28px}
+h1,h2{font-family:'Space Grotesk',sans-serif;margin:0;line-height:1.2}
+h1{font-size:32px}h2{font-size:21px}
+p{margin:4px 0 0;color:var(--muted)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+#tema{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:11px 18px;font-weight:600}
+.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:36px 28px}
+.muro{background:var(--wall);border-radius:28px;padding:26px 16px;margin-top:14px;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:center;min-height:232px}
+.w{background:var(--bg);border-radius:26px;padding:14px;width:344px;max-width:100%}
+.cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px}
+.cab b,.fila b{font-weight:600}.cab span{color:var(--muted);font-size:13px}
+.barra{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin:7px 4px 12px}
+.barra i{display:block;height:100%;border-radius:3px;background:#C6F24E;transition:width .16s}
+.rej{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cel{display:block;width:100%;text-align:center}
+.caja{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:20px;color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,var(--bg))}
+.caja svg{opacity:var(--dim)}
+.si .caja{background:var(--c);color:#101214}.si .caja svg,.grupo .caja svg{opacity:1}
+.caja small{font-size:12px;font-weight:600;color:var(--text);line-height:1.2;margin-top:3px}
+.si .caja small{color:#101214}
+.nom{display:block;font-size:12px;font-weight:500;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila{display:flex;width:100%;align-items:center;gap:12px;padding:5px 4px;text-align:left}
+.fila .caja{width:38px;aspect-ratio:1;border-radius:12px;flex:none}
+.fila b{flex:1;font-size:14px}
+.marca{width:28px;height:28px;border-radius:10px;border:2px solid var(--border);display:grid;place-items:center;color:transparent;flex:none}
+.si .marca{background:var(--c);border-color:var(--c);color:#101214}
+.fila .cuenta{font-size:13px;color:var(--muted)}
+.dos{width:164px;height:164px;display:flex;flex-direction:column;justify-content:space-between}
+.num{font:700 40px/1 'Space Grotesk',sans-serif}.num em{font-style:normal;font-size:20px;color:var(--muted)}
+.dos p{font-size:13px;margin:0}.dos .barra{margin:0}
+.uno{text-align:left;padding:16px;background:color-mix(in srgb,var(--ink) 14%,var(--bg));color:var(--text)}
+.uno svg{color:var(--ink)}.uno.si{background:var(--c);color:#101214}.uno.si svg{color:#101214}
+.uno b{display:block;font-weight:600;font-size:16px}.uno span span{font-size:13px}
+dialog{border:0;border-radius:28px;padding:20px;width:320px;max-width:calc(100% - 32px);background:var(--surface);color:var(--text)}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog h2{margin:0 4px 10px}
+#cerrar{display:block;margin:12px 0 0 auto;padding:10px 14px;font-weight:600;color:var(--accent-text)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Widget de Nano Habits en Android</h1><p>Toca los hábitos para ver cómo se marcan, y el grupo «Mañana» para abrir su ventana. Los datos son de ejemplo.</p></div>
+  <button id="tema">Ver en claro</button>
+</header>
+<div class="opciones">
+  <section><h2>A. Iconos (recomendada)</h2><p>4 × 2 celdas. Los hábitos en el orden de la app; el resto, deslizando.</p>
+    <div class="muro"><div class="w"><div data-cab></div><div class="rej" data-rej="4"></div></div></div></section>
+  <section><h2>A. Iconos, ampliado</h2><p>4 × 3 celdas. Es el mismo widget al estirarlo.</p>
+    <div class="muro"><div class="w"><div data-cab></div><div class="rej" data-rej="8"></div></div></div></section>
+  <section><h2>B. Lista</h2><p>4 × 3 celdas. Los nombres se leen enteros, pero caben menos hábitos.</p>
+    <div class="muro"><div class="w"><div data-cab></div><div data-lista="4"></div></div></div></section>
+  <section><h2>C. Pequeños</h2><p>2 × 2 celdas. El resumen del día, que abre la app, o un solo hábito.</p>
+    <div class="muro"><div class="w dos" data-resumen></div><div data-uno></div></div></section>
+</div>
+</main>
+<dialog aria-labelledby="titulo"><h2 id="titulo">Mañana</h2><div id="miembros"></div><button id="cerrar">Cerrar</button></dialog>
+<script>
+const P={book:'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',dumbbell:'M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12',sparkle:'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',leaf:'M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7',chat:'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 9h8M8 12.5h5',drop:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',moon:'M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z',pencil:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',check:'M5 12l5 5 9-10'};
+const H=[['Lectura','book','#C6F24E',1],['Mañana','sparkle','#5EE0C0',0,2,3],['Ejercicio','dumbbell','#FFA24C',0],['Idiomas','chat','#FF8FA3',1],['Agua','drop','#6CB8FF',0],['Meditación','leaf','#B79CFF',0],['Escribir','pencil','#FFA24C',0],['Descanso','moon','#6CB8FF',0]].map(([n,i,c,si,hechos,total])=>({n,i,c,si:!!si,hechos,total}));
+const G=[['Hacer la cama','moon',1],['Beber agua','drop',1],['Estirar','dumbbell',0]].map(([n,i,si])=>({n,i,c:'#5EE0C0',si:!!si}));
+let claro=false;
+const svg=(i,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[i]}"/></svg>`;
+const tinta=c=>claro?'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.5).toString(16).padStart(2,'0')).join(''):c;
+const attrs=(h,k,cl)=>`class="${cl} ${h.si?'si':''} ${h.total?'grupo':''}" style="--c:${h.c};--ink:${tinta(h.c)}" data-k="${k}" `+(h.total?`aria-label="Grupo ${h.n}, ${h.hechos} de ${h.total}. Abre sus hábitos"`:`aria-label="${h.n}" aria-pressed="${h.si}"`);
+const cada=(s,f)=>document.querySelectorAll(s).forEach(f);
+function pintar(){
+  document.documentElement.className=claro?'light':'';
+  H[1].hechos=G.filter(g=>g.si).length;H[1].si=H[1].hechos===3;
+  const total=H.reduce((t,h)=>t+(h.total||1),0),hechos=H.reduce((t,h)=>t+(h.total?h.hechos:+h.si),0);
+  const barra=`<div class="barra"><i style="width:${hechos/total*100}%"></i></div>`;
+  cada('[data-cab]',e=>e.innerHTML=`<div class="cab"><b>${hechos} de ${total} hoy</b><span>116 días en racha</span></div>${barra}`);
+  cada('[data-rej]',e=>e.innerHTML=H.slice(0,+e.dataset.rej).map((h,k)=>`<button ${attrs(h,k,'cel')}><span class="caja">${svg(h.i,h.total?24:30)}${h.total?`<small>${h.hechos} de ${h.total}</small>`:''}</span><span class="nom">${h.n}</span></button>`).join(''));
+  cada('[data-lista]',e=>e.innerHTML=H.slice(0,+e.dataset.lista).map((h,k)=>`<button ${attrs(h,k,'fila')}><span class="caja">${svg(h.i,20)}</span><b>${h.n}</b>${h.total?`<span class="cuenta">${h.hechos} de ${h.total}</span>`:`<span class="marca">${svg('check',16)}</span>`}</button>`).join(''));
+  cada('[data-resumen]',e=>e.innerHTML=`<p>Hoy</p><div class="num">${hechos}<em> de ${total}</em></div><div>${barra}<p style="margin-top:8px">116 días en racha</p></div>`);
+  const h=H[2];
+  cada('[data-uno]',e=>e.innerHTML=`<button ${attrs(h,2,'w dos uno')}>${svg(h.i,44)}<span><b>${h.n}</b><span>${h.si?'Hecho':'Pendiente'}</span></span></button>`);
+  document.getElementById('miembros').innerHTML=G.map((h,k)=>`<button ${attrs(h,'g'+k,'fila')}><span class="caja">${svg(h.i,20)}</span><b>${h.n}</b><span class="marca">${svg('check',16)}</span></button>`).join('');
+  document.getElementById('tema').textContent=claro?'Ver en oscuro':'Ver en claro';
+}
+const dlg=document.querySelector('dialog');
+document.addEventListener('click',e=>{
+  if(e.target===dlg||e.target.closest('#cerrar'))return dlg.close();
+  if(e.target.closest('#tema')){claro=!claro;return pintar()}
+  const b=e.target.closest('[data-k]');if(!b)return;
+  const k=b.dataset.k,h=k[0]==='g'?G[k[1]]:H[k];if(h.total)return dlg.showModal();
+  const cont=b.parentElement;h.si=!h.si;pintar();cont.querySelector(`[data-k="${b.dataset.k}"]`)?.focus({preventScroll:true});
+});
+pintar();
+</script>
+</body>
+</html>

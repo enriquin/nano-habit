@@ -20,6 +20,9 @@ jest.mock('react-native-reanimated/mock', () => {
 // Sistema de notificaciones falso, compartido con los tests a través de helpers/reminders.
 jest.mock('@/platform/notifications', () => ({ reminderPort: require('./helpers/reminders').fakePort }));
 
+// Widgets falsos: los de verdad son de Android.
+jest.mock('@/platform/widget/native', () => ({ widgetPort: require('./helpers/widget').fakeWidgets }));
+
 // Los informes de fallos y el estado del dispositivo dependen de módulos nativos.
 jest.mock('@/platform/crashReporter', () => ({
   crashReporter: { setConsent: jest.fn(async () => {}), report: jest.fn() },

@@ -18,6 +18,7 @@ import { startCrashReports } from '@/platform/useCrashReports';
 import { useReleaseNotes } from '@/platform/useReleaseNotes';
 import { useReminderSync } from '@/platform/useReminders';
 import { useTimeZoneReload } from '@/platform/useTimeZoneReload';
+import { useWidgetSync } from '@/platform/widget/useWidgetSync';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { useTheme } from '@/ui/theme';
 import { NameForm } from '@/ui/NameForm';
@@ -79,6 +80,7 @@ function Navigation() {
   useCheckpoint();
   useTimeZoneReload();
   useReminderSync();
+  useWidgetSync();
   const { theme } = useQuery((repository) => repository.settings());
   return (
     <ThemeProvider preference={theme}>

@@ -2,6 +2,7 @@ import type { Repository } from '@/data/repository';
 import { planReminders } from '@/domain/reminders';
 
 import { crashReporter } from './crashReporter';
+import { reminderPort } from './notifications';
 import type { ReminderPort } from './reminderPort';
 
 /**
@@ -59,4 +60,20 @@ export class ReminderSync {
       port.capacity,
     );
   }
+}
+
+const syncs = new WeakMap<Repository, ReminderSync>();
+
+/** La app y el widget comparten el mismo: dos a la vez se pisarían al programar. */
+export function reminderSyncOf(repository: Repository): ReminderSync {
+  const existing = syncs.get(repository);
+  if (existing) return existing;
+  const created = new ReminderSync(repository, reminderPort);
+  syncs.set(repository, created);
+  return created;
+}
+
+/** Reprograma sin pantalla delante: si aún no se ha pedido permiso, lo hará la app cuando se abra. */
+export async function refreshReminders(repository: Repository): Promise<void> {
+  if ((await reminderPort.permission()) !== 'undetermined') await reminderSyncOf(repository).refresh();
 }

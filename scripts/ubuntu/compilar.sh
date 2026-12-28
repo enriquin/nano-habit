@@ -4,6 +4,7 @@
 #   bash scripts/ubuntu/compilar.sh              AAB para Google Play (production)
 #   bash scripts/ubuntu/compilar.sh preview      APK para probar
 #   bash scripts/ubuntu/compilar.sh development  APK con recarga en caliente
+#   bash scripts/ubuntu/compilar.sh rapido       APK solo para el emulador, sin EAS
 #   bash scripts/ubuntu/compilar.sh login        inicia sesión en Expo
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/entorno.sh"
@@ -12,6 +13,8 @@ PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROFILE="${1:-production}"
 # Cada hilo puede ocupar más de 1 GB al compilar C++.
 THREADS="${THREADS:-4}"
+
+[ "$PROFILE" != rapido ] || exec bash "$PROJECT/scripts/ubuntu/rapido.sh"
 
 [ -x "$BASE/node/bin/eas" ] || { echo "Primero ejecuta: bash scripts/ubuntu/preparar.sh"; exit 1; }
 
@@ -39,9 +42,10 @@ if [ -n "$(git status --porcelain)" ]; then
   git status --short
 fi
 
-if ! cmp -s package-lock.json "$BASE/lock-instalado.json"; then
+# Los parches se aplican al instalar, así que también cuentan.
+if ! cat package-lock.json patches/*.patch | cmp -s - "$BASE/lock-instalado.json"; then
   npm ci --no-audit --no-fund
-  cp package-lock.json "$BASE/lock-instalado.json"
+  cat package-lock.json patches/*.patch >"$BASE/lock-instalado.json"
 fi
 
 NAME="nano-habits-$PROFILE-$(date +%Y%m%d-%H%M).$EXT"
