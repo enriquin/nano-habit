@@ -1,11 +1,12 @@
 import type { WidgetPort } from '@/platform/widget/port';
-import type { WidgetView } from '@/ui/widget/view';
+import { toDay } from '@/domain/day';
+import { widgetView, type WidgetView } from '@/ui/widget/view';
 
 /** Pantalla de inicio falsa. `drawn` guarda cada dibujo, del más antiguo al más reciente. */
 class FakeWidgetPort implements WidgetPort {
   drawn: WidgetView[] = [];
-  redraw = async (view: WidgetView) => {
-    this.drawn.push(view);
+  redraw: WidgetPort['redraw'] = async (repository) => {
+    this.drawn.push(widgetView(repository, toDay(new Date())));
   };
 }
 

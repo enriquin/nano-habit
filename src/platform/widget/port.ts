@@ -1,7 +1,7 @@
-import type { WidgetView } from '@/ui/widget/view';
+import type { Repository } from '@/data/repository';
 
 /** Lo que la app necesita de los widgets del sistema. */
 export interface WidgetPort {
-  /** Vuelve a dibujar los que haya en la pantalla de inicio. */
-  redraw(view: WidgetView): Promise<void>;
+  /** Vuelve a dibujar los que haya puestos, con lo que haya ahora en los datos. */
+  redraw(repository: Repository): Promise<void>;
 }

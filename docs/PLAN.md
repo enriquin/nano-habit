@@ -251,8 +251,15 @@ dispositivos reales lo que un test no puede demostrar:
 - Los grupos se abren en una ventana aparte (`plugins/with-group-window.js`), con su propia tarea para que no salga
   la app por detrás. Usa el mismo panel que la app, sin las opciones de editar.
 
-**iOS** (pospuesto): WidgetKit con SwiftUI mediante un config plugin; datos compartidos por App Group. La
-ubicación de la base de datos ya es configurable, porque tendrá que moverse a ese contenedor.
+**iOS**, con `expo-widgets`: informa y abre la app, no marca nada. Tamaños pequeño y mediano, y pantalla de bloqueo.
+El diseño está en `docs/widget/propuestas-ios.html`.
+
+- La app calcula lo que hay que enseñar y se lo deja a iOS (`src/ui/widget/today.ts`). La base de datos no se mueve.
+- Deja preparados 14 días, que iOS cambia a medianoche sin arrancar la app. Después pide abrirla.
+- iOS ejecuta `TodayWidget.tsx` a partir de su texto, fuera de la app: no puede usar nada de otros archivos. Las
+  pruebas lo ejecutan igual. La librería no dibuja todo lo que ofrece `@expo/ui`: la lista está en su `ViewRenderer.swift`.
+- Los iconos van como imágenes (`scripts/iconos-widget.mjs`), porque un widget no puede dibujar trazos.
+- `@expo/ui` y `expo-widgets` quedan fuera de Android (`package.json` y `metro.config.js`).
 
 ## 10. Decisiones tomadas
 

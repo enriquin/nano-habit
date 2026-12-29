@@ -91,6 +91,25 @@
         }
       ],
       "./plugins/with-group-window",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.intnovaction.nanohabit.widgets",
+          "groupIdentifier": "group.com.intnovaction.nanohabit",
+          "widgets": [
+            {
+              "name": "Hoy",
+              "displayName": "Hábitos de hoy",
+              "description": "Lo que te falta hoy y tu racha",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "accessoryCircular", "accessoryRectangular"],
+                "initialLayout": "./src/platform/widget/TodayWidget.tsx"
+              },
+              "android": null
+            }
+          ]
+        }
+      ],
       ["expo-observe", { "consent": "not-granted" }]
     ],
     "experiments": {

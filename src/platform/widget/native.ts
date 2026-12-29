@@ -1,4 +1,4 @@
 import type { WidgetPort } from './port';
 
-/** El widget solo existe en Android. */
+/** En la web no hay widgets. */
 export const widgetPort: WidgetPort = { redraw: async () => {} };

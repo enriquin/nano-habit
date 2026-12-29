@@ -25,6 +25,9 @@ import { NameForm } from '@/ui/NameForm';
 import { ReleaseNotes } from '@/ui/ReleaseNotes';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 
+/** Al entrar por un enlace, como el del widget de iPhone a un grupo, Hoy queda debajo del panel. */
+export const unstable_settings = { anchor: '(tabs)' };
+
 SplashScreen.preventAutoHideAsync();
 startCrashReports();
 

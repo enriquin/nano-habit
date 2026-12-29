@@ -1,6 +1,4 @@
 import type { Repository } from '@/data/repository';
-import { toDay } from '@/domain/day';
-import { widgetView } from '@/ui/widget/view';
 
 import { crashReporter } from '../crashReporter';
 
@@ -14,7 +12,7 @@ export function refreshWidgets(repository: Repository): Promise<void> {
     // A partir de aquí, un cambio nuevo necesita otro dibujo.
     pending = null;
     try {
-      await widgetPort.redraw(widgetView(repository, toDay(new Date())));
+      await widgetPort.redraw(repository);
     } catch (error) {
       // Un widget sin actualizar no debe impedir usar la app.
       console.warn('No se ha podido actualizar el widget', error);

@@ -23,9 +23,8 @@ export function openRepository(): Promise<Repository> {
 /**
  * Abre la base de datos y aplica las migraciones pendientes.
  *
- * `directory` es configurable porque el futuro widget de iOS exige moverla al contenedor
- * compartido del App Group. Por defecto queda en `Documents/SQLite` (iOS) y `files/SQLite`
- * (Android), que entran en la copia de seguridad del sistema.
+ * Por defecto queda en `Documents/SQLite` (iOS) y `files/SQLite` (Android), que entran en la copia
+ * de seguridad del sistema.
  */
 async function open(directory: string = defaultDatabaseDirectory): Promise<Repository> {
   const client = await openDatabaseAsync(DATABASE_NAME, undefined, directory);

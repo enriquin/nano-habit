@@ -1,2 +1,2 @@
-/** El widget solo existe en Android. */
+/** Solo el de Android ejecuta código de la app. */
 export function registerWidget() {}
