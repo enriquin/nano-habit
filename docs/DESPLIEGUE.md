@@ -48,7 +48,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
    "submit": { "production": { "ios": { "ascAppId": "NÚMERO" } } }
    ```
 4. En *TestFlight*, crea un grupo de pruebas internas y añade a los testers.
-5. **Pendiente, antes de publicar el widget.** Va firmado aparte (`com.intnovaction.nanohabit.widgets`) y comparte datos con la app por el grupo `group.com.intnovaction.nanohabit`. Hay que repetir una vez el paso 1 para crear su perfil y renovar el de la app, que ahora incluye el grupo. Sin eso, la build de *Actions* falla, porque no puede preguntar.
+5. El widget va firmado aparte (`com.intnovaction.nanohabit.widgets`) y comparte datos con la app por el grupo `group.com.intnovaction.nanohabit`. Para eso se repitió el paso 1, que creó su perfil y renovó el de la app. Ya está hecho. Si se añade otra extensión o permiso, hay que repetirlo: la build de *Actions* no puede preguntar.
 
 ## Publicar
 
