@@ -1,6 +1,6 @@
 # Ficha de Google Play
 
-Borrador para Play Console. Lo que está entre corchetes lo tiene que decidir Intnovaction.
+Textos, gráficos y respuestas para Play Console.
 
 ## Textos (Español, España)
 
@@ -87,11 +87,3 @@ programa y los mismos datos de ejemplo (`python scripts/capturas.py iphone`). En
 | Funciones financieras | Ninguna | |
 | Salud | Sin funciones de salud | Solo registra si un hábito está hecho; no mide ni aconseja nada |
 | Estado de comerciante | Comerciante | La cuenta de Intnovaction ya está declarada así en Play Console |
-
-## Antes de enviarla
-
-- [ ] Probar la app en un móvil real.
-- [x] Confirmar el estado de comerciante en *Contenido de la aplicación*. Los términos del servicio son opcionales y no se han puesto.
-- [x] Enlazar la política de privacidad desde Ajustes: Google la exige también dentro de la app.
-- [x] Publicar la política de privacidad en una URL pública.
-- [x] Razón social: INTNOVACTION GLOBAL SYSTEMS SL, la misma en Google, Apple y el aviso legal.

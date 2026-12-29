@@ -14,6 +14,8 @@ Para iOS y Android, sin cuentas y sin servidor.
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-101214?style=flat-square&logo=typescript&logoColor=C6F24E)
 [![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-C6F24E?style=flat-square)](LICENSE)
 
+**[App Store](https://apps.apple.com/es/app/id6852177440)** · **[Google Play](https://play.google.com/store/apps/details?id=com.intnovaction.nanohabit)** · [Novedades](CHANGELOG.md)
+
 <br>
 
 <img src="docs/images/hoy.webp" alt="Pantalla Hoy: cuatro hábitos con la semana en celdas de colores" width="31%">
@@ -22,16 +24,13 @@ Para iOS y Android, sin cuentas y sin servidor.
 
 </div>
 
-> [!NOTE]
-> La versión 1.0 está implementada. Falta probarla en dispositivos reales y publicarla:
-> [qué queda pendiente](docs/PLAN.md#8-fases).
-
 ## ✨ Qué hace
 
 | | |
 |---|---|
 | ✅ **Un toque y listo** | Tu semana en celdas, un color por hábito y el progreso del día siempre a la vista. ¿Se te olvidó? Con las flechas corriges hasta hace 7 días. |
 | 🗂️ **Vista de iconos y grupos** | Cambia la semana por iconos grandes, y reúne hábitos en grupos, como «Medicamentos», para marcarlos juntos. |
+| 📲 **Widget** | El progreso de hoy en la pantalla de inicio. En Android marcas desde ahí; en iPhone, también está en la de bloqueo. |
 | 🔥 **Rachas justas** | Los días que no tocan no rompen la racha, y hoy tampoco hasta que termina. |
 | 📊 **Estadísticas claras** | Cumplimiento, mapa de calor de 16 semanas, el detalle de cada hábito y una tabla con todo tu histórico. |
 | 🔔 **Avisos con criterio** | A la hora que elijas y según la frecuencia: los diarios, cada día; los semanales, al acabar la semana; los mensuales, el último día del mes. |
@@ -88,16 +87,8 @@ npx eas-cli build --profile production --platform android
 npx eas-cli submit --profile production --platform android --latest
 ```
 
-El envío deja un borrador en la prueba interna de Google Play, que se publica a mano desde Play
-Console. Antes del primero hay que:
-
-1. Crear la app en Play Console con el identificador `com.intnovaction.nanohabit`.
-2. Subir a mano el primer AAB: Google no admite que el primero llegue por su API.
-3. Crear una cuenta de servicio con acceso a la app y guardar su clave JSON en Expo con
-   `npx eas-cli credentials --platform android`. La clave no debe entrar en el repositorio.
-
-El despliegue automático (GitHub Actions, Google Play y TestFlight) está en
-[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+El envío llega directamente a la prueba interna de Google Play. La puesta en marcha y el despliegue
+automático (GitHub Actions, Google Play y TestFlight) están en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 La versión visible se cambia en `app.json`, con los pasos de [CLAUDE.md](CLAUDE.md#subir-de-versión). La clave de firma la guarda Expo.
 
@@ -135,7 +126,7 @@ de la tienda, antes hay que desinstalar la app, y se pierden sus datos.
 | `app/` | Pantallas y navegación (Expo Router) |
 | `src/domain/` | Reglas: días, frecuencias, rachas, estadísticas, avisos y formato de la copia. TypeScript puro |
 | `src/data/` | Esquema, migraciones y repositorio de SQLite |
-| `src/platform/` | Notificaciones, archivos y vibración |
+| `src/platform/` | Notificaciones, archivos, vibración y widgets |
 | `src/ui/` | Componentes y tema |
 | `plugins/` | Android: reglas de copia de seguridad y ventana de los grupos que abre el widget |
 | `patches/` | Arreglos a dependencias, que se aplican al instalar (`patch-package`) |
@@ -157,10 +148,6 @@ Si cambias `src/data/schema.ts`, genera la migración con `npm run db:generate`.
 | UI | Reanimated, Gesture Handler, `expo-haptics` |
 | Tests | Jest, Testing Library y SQLite real con `better-sqlite3` |
 | Builds | EAS Build, en sus servidores o en local |
-
-## 🗺️ Más adelante
-
-- Widget de pantalla de inicio para ver el día sin abrir la app.
 
 La arquitectura, el modelo de datos y las decisiones tomadas están en [`docs/PLAN.md`](docs/PLAN.md).
 

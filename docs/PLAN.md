@@ -16,7 +16,6 @@ cada día los que ha cumplido. Todo funciona en local, sin cuenta ni servidor.
 
 ### Fuera de alcance por ahora
 
-- **Widget de pantalla de inicio en iOS**: pospuesto (ver sección 9).
 - Sincronización entre dispositivos, cuentas de usuario y backend.
 
 ## 2. Stack
@@ -50,9 +49,9 @@ Cuatro capas, con dependencias solo hacia abajo:
 3. **Datos**: esquema Drizzle, migraciones y repositorios sobre SQLite. El repositorio avisa de cada
    escritura y `useQuery` vuelve a leer; hace de `useLiveQuery`, que depende de eventos nativos de
    `expo-sqlite` y no se puede usar en los tests.
-4. **Puentes nativos**: notificaciones, backup y widget de Android.
+4. **Puentes nativos**: notificaciones, backup y widgets.
 
-Estructura de carpetas prevista:
+Estructura de carpetas:
 
 ```
 app/                 rutas de Expo Router (pantallas)
@@ -60,7 +59,7 @@ src/
   domain/            rachas, frecuencia, planificador de avisos (puro)
   data/              esquema, migraciones, repositorios
   ui/                componentes y tema
-  platform/          notificaciones, exportar/importar
+  platform/          notificaciones, exportar/importar, widgets
 docs/
 ```
 
@@ -187,8 +186,6 @@ instalación: no se exporta ni entra en la copia de Android.
 
 ## 7. Pantallas
 
-Mockups navegables (lienzo privado): <https://claude.ai/artifact/6EUjDArAXBUZHXSpJzsvJP>
-
 1. **Hoy**: saludo con el nombre (hasta 20 letras; se pide al estrenar la app), una tarjeta por hábito con la semana en celdas de 44 px que se marcan con un toque,
    progreso del día y una tarjeta que anticipa el aviso de las 22:00. Abajo, unas flechas fijas pasan de un día a otro para corregir hasta hace 7 días.
    El botón junto al + cambia a una vista de iconos grandes, y se recuerda la elegida. Un grupo abre un panel (`/group/[id]`) para marcar sus hábitos.
@@ -214,10 +211,9 @@ Navegación principal con tres pestañas: Hoy, Estadísticas y Ajustes.
 | 4 | Ajustes, exportar/importar, backup | Los datos sobreviven a reinstalar y restaurar en ambas plataformas |
 | 5 | Pulido: animaciones, hápticos, accesibilidad, iconos y splash | Lista para TestFlight y prueba interna de Google Play |
 
-**Estado:** las cinco fases están implementadas y cubiertas por tests. Falta comprobar en
-dispositivos reales lo que un test no puede demostrar:
+**Estado:** las fases están implementadas y cubiertas por tests, y la app está publicada en App Store y
+Google Play. Hay cosas que un test no puede demostrar y se comprueban en dispositivos reales:
 
-- La app arranca en iOS y Android con una development build (fase 0).
 - Los dos avisos llegan a su hora y el de la noche se cancela al marcar (fase 3). Probar también
   tras reiniciar el móvil.
 - Los datos vuelven al desinstalar y reinstalar (fase 4). En Android se puede forzar la copia con

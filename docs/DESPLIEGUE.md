@@ -1,6 +1,6 @@
 # Despliegue en las versiones de prueba de las tiendas
 
-Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Android** se compila en GitHub Actions (`eas build --local`) e **iOS** en los servidores de Expo. Las dos se envían con EAS Submit: Android a Google Play (pruebas internas) e iOS a TestFlight.
+Montaje pensado para el plan Free de Expo: **Android** se compila en GitHub Actions (`eas build --local`) e **iOS** en los servidores de Expo. Las dos se envían con EAS Submit: Android a Google Play (pruebas internas) e iOS a TestFlight.
 
 | Fichero | Cuándo se ejecuta | Qué hace |
 |---|---|---|
@@ -13,7 +13,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 - Si no se envía, el `.aab` queda 30 días como artefacto de la ejecución. **Este repositorio es público**: cualquiera con cuenta de GitHub puede descargarlo. Al enviarlo a Google Play no se guarda.
 - EAS guarda las claves de firma y lleva `versionCode` y `buildNumber`. La versión visible se cambia a mano en `app.json`.
 
-## Diferencias con Leonardo
+## Configuración
 
 - **Memoria de Gradle:** el perfil `production` lleva `GRADLE_OPTS` para compilar una tarea cada vez.
 - **Node 22**, la versión con la que se prueba este proyecto. Está en `.nvmrc`, en `eas.json` (`build.base.node`) y en `scripts/ubuntu/entorno.sh`: hay que cambiarla en los tres sitios.
@@ -31,7 +31,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
 
 1. En Play Console, crea la app *Nano Habits* y completa lo que pide *Configura tu app*.
 2. No hace falta subir a mano el primer `.aab`: Google acepta el primer envío automático, que queda como borrador en *Pruebas internas*. Con él la app queda asociada a `com.intnovaction.nanohabit`, que ya no se puede cambiar.
-3. En *Usuarios y permisos*, da acceso a la app a la cuenta de servicio que usa Leonardo, con los mismos permisos que en Leonardo. Su correo está en Expo, en *Android & iOS credentials*. Ya está hecho.
+3. En *Usuarios y permisos*, da acceso a la app a la cuenta de servicio, con permiso para publicar en los canales de prueba. Su correo está en Expo, en *Android & iOS credentials*. Ya está hecho.
 4. En Expo, asigna esa clave a Nano Habits: *Credentials* → `com.intnovaction.nanohabit` → *Add a Google service account key*. Ya está hecho.
 5. Publica a mano la primera versión en *Pruebas internas*. Ya está hecho (versión 6).
 
@@ -41,7 +41,7 @@ Mismo montaje que Leonardo Fichajes, pensado para el plan Free de Expo: **Androi
    ```powershell
    npx eas-cli@latest credentials --platform ios
    ```
-   Perfil `production`. En *Build Credentials* se puede reutilizar el certificado de distribución de Leonardo, y en *App Store Connect API Key*, su clave.
+   Perfil `production`. En *Build Credentials* se puede reutilizar un certificado de distribución que ya exista en la cuenta, y en *App Store Connect API Key*, su clave.
 2. En App Store Connect, crea la app *Nano Habits* con el bundle `com.intnovaction.nanohabit`.
 3. Copia su **Apple ID** numérico (*App Information*) en `eas.json`:
    ```json

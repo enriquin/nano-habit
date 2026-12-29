@@ -48,6 +48,7 @@ yarn-error.*
 .DS_Store
 Thumbs.db
 .serena/
+.claude/
 .idea/
 .vscode/*
 !.vscode/extensions.json
