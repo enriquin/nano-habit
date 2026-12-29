@@ -17,6 +17,15 @@ export const FIRST_VERSION = '1.0.0';
  */
 export const releases: Release[] = [
   {
+    version: '1.2.0',
+    changes: [
+      { text: 'Nuevo widget para la pantalla de inicio y la de bloqueo: tu progreso de hoy, lo que te falta y tu racha.', only: 'ios' },
+      { text: 'Nuevo widget para la pantalla de inicio: mira tu día y marca tus hábitos con un toque, sin abrir la app.', only: 'android' },
+      'Si se te pasa un hábito, la app te avisa a la mañana siguiente para que no falles dos veces seguidas.',
+      'Si se rompe una racha, Hoy te enseña lo que has cumplido últimamente, por ejemplo «Has cumplido 19 de 21 días».',
+    ],
+  },
+  {
     version: '1.1.0',
     changes: [
       'Nueva vista con iconos grandes en Hoy: marca cada hábito con un toque. Cambia de vista con el botón que hay junto al +.',

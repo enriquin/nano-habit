@@ -5,6 +5,8 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 
 ## Sin publicar
 
+## 1.2.0
+
 - En Android, widget para la pantalla de inicio: muestra el progreso de hoy y la lista de hábitos, y se marcan con un toque sin abrir la app. Se puede cambiar de tamaño y sigue el tema elegido en Ajustes.
 - Al tocar un grupo en el widget se abre solo su panel, encima de la pantalla de inicio, para marcar sus hábitos.
 - En iPhone, widget para la pantalla de inicio, en pequeño y mediano, y para la de bloqueo: muestra el progreso de hoy, lo que te falta y tu racha, y al tocarlo abre la app. Cuando cumples todo, el widget entero cambia de color.
