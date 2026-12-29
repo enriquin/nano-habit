@@ -234,6 +234,17 @@ dispositivos reales lo que un test no puede demostrar:
   - Hecho: fuera Skia, que solo pintaba el mapa de calor, y 19 pesos de fuentes que no se usaban.
   - Reanimated solo se usa directamente en `DayCell.tsx` y `ProgressBar.tsx`, pero `expo-router` y
     `expo-observe` dependen de él: quitarlo no ahorraría nada.
+- [ ] **Integrar la IA local del móvil**: el modelo de Apple en iPhone y Gemini Nano en Android. La idea
+  de partida es crear un hábito escribiéndolo con una frase. Hecho cuando funcione en un móvil real de
+  cada plataforma, y sin modelo disponible la app siga igual que ahora.
+  - Con `expo-ai`, la librería oficial de Expo: la misma API en las dos plataformas, y dice si el modelo
+    está disponible (`getAvailabilityAsync`). Es muy nueva: comprobar primero que compila con nuestro SDK.
+  - Es un extra: pocos móviles lo tienen (iPhone 15 Pro o posterior con iOS 26, y Android sobre todo de
+    gama alta). Donde no esté, no se enseña y queda el formulario de siempre.
+  - En Android no se le pasa el idioma al consultar la disponibilidad, o responde siempre que no está. El
+    español no está confirmado por Google: hay que probarlo.
+  - Obliga a subir el mínimo a Android 8 y Kotlin a 2.2.21, y a compilar iOS con Xcode 26.4 o posterior.
+  - En Android solo responde con la app en primer plano y con un cupo de uso por app.
 
 ## 9. Widget
 
