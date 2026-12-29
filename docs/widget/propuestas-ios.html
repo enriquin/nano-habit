@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget de iPhone: diseño</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{--bg:#101214;--surface:#1A1D21;--track:#2A2F35;--border:#3A4047;--text:#F2F4F5;--muted:#9AA3AB;--wall:#33475B;--dim:.55}
+.light{--bg:#F5F6F4;--surface:#FFF;--track:#E1E5E0;--border:#C2C8C1;--text:#101214;--muted:#59626A;--wall:#AFC3D2;--dim:.85}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:36px 20px 96px}
+header{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:end;margin-bottom:28px}
+h1,h2{font-family:'Space Grotesk',sans-serif;margin:0;line-height:1.2}
+h1{font-size:32px}h2{font-size:21px}
+p{margin:4px 0 0;color:var(--muted);max-width:62ch}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.mandos{display:flex;flex-wrap:wrap;gap:10px}
+.mandos button{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:11px 16px;font-weight:600}
+.mandos [aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:36px 28px}
+.muro{background:var(--wall);border-radius:28px;padding:26px 12px;margin-top:14px;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start}
+figure{margin:0}figcaption{text-align:center;font-size:12px;font-weight:500;margin-top:6px}
+.w{display:flex;background:var(--bg);border-radius:24px;padding:16px;overflow:hidden}
+.p{width:158px;height:158px}.m{width:338px;max-width:100%;height:158px;gap:18px}
+.res{display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%}
+.m .res{width:112px;flex:none}
+.num{display:block;font:700 40px/1 'Space Grotesk',sans-serif}.num em{font-style:normal;font-size:19px;color:var(--muted)}
+.peq{display:block;font-size:13px;line-height:1.35;color:var(--muted)}
+.barra{display:block;height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin-bottom:9px}
+.barra i{display:block;height:100%;border-radius:3px;background:#C6F24E;transition:width .2s}
+.lista{flex:1;min-width:0;display:flex;flex-direction:column}
+.fila{display:flex;width:100%;align-items:center;gap:10px;height:35px;flex:none}
+.fila b{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caja{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:9px;color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,var(--bg))}
+.mas{margin-top:auto;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.lleno{background:#C6F24E;color:#101214}.lleno .peq{color:#101214B8}.fin{display:flex;width:100%;height:100%;flex-direction:column;justify-content:space-between}.m .fin{flex-direction:row;justify-content:flex-start;align-items:center;gap:18px}
+.fin .caja{width:40px;height:40px;border-radius:50%;background:#101214;color:#C6F24E}.m .fin .caja{width:72px;height:72px}.fin b{display:block;font-weight:600;font-size:17px;line-height:1.3}
+.bloqueo{background:linear-gradient(#22384D,#5A4B66);color:#fff;flex-direction:column;align-items:center;gap:0;padding:30px 12px 34px}
+.hora{font:600 74px/1 Inter,sans-serif;letter-spacing:-2px}.fecha{font-weight:500}
+.acc{display:flex;gap:14px;margin-top:18px;align-items:center}
+.circ{position:relative;width:64px;height:64px;border-radius:50%;background:rgb(255 255 255/.16);display:grid;place-items:center}
+.circ svg{position:absolute;inset:0;transform:rotate(-90deg)}.circ b{font-weight:600;font-size:17px}
+.rect{width:158px;height:64px;display:flex;flex-direction:column;justify-content:center;font-size:14px;line-height:1.3}
+.rect b{font-weight:600}.rect span{opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:14px;padding:12px 18px;font-weight:600;width:max-content;max-width:calc(100% - 32px)}
+#aviso:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Widget de Nano Habits en iPhone</h1><p>Solo informa: no se marca nada en él. Toca cualquier zona para ver qué abriría. Los datos son de ejemplo.</p></div>
+  <div class="mandos" id="mandos">
+    <button data-hechos="1">Por la mañana</button><button data-hechos="5">A media tarde</button><button data-hechos="8">Día completo</button>
+    <button id="tema"></button>
+  </div>
+</header>
+<div class="opciones">
+  <section><h2>Lo que falta</h2><p>Solo los hábitos pendientes. Al marcarlos en la app desaparecen de aquí. Sin casillas, para que nadie intente marcar.</p>
+    <div class="muro" data-a></div></section>
+  <section><h2>Todo cumplido</h2><p>El widget entero cambia al color de la app: se reconoce de lejos, sin leerlo. Igual en claro y en oscuro.</p>
+    <div class="muro" data-b></div></section>
+  <section><h2>Pantalla de bloqueo</h2><p>Lo ves sin desbloquear el móvil. iOS le quita los colores.</p>
+    <div class="muro bloqueo" data-c></div></section>
+</div>
+</main>
+<div id="aviso" role="status"></div>
+<script>
+const P={book:'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',dumbbell:'M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12',sparkle:'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',leaf:'M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7',chat:'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 9h8M8 12.5h5',drop:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',moon:'M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z',pencil:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',check:'M5 12l5 5 9-10'};
+// El último número es el orden en que se van haciendo a lo largo del día.
+const H=[['Lectura','book','#C6F24E',1],['Rutina de mañana','sparkle','#5EE0C0',6,3],['Ejercicio','dumbbell','#FFA24C',7],['Idiomas','chat','#FF8FA3',2],['Agua','drop','#6CB8FF',3],['Meditación','leaf','#B79CFF',4],['Escribir','pencil','#FFA24C',5],['Descanso','moon','#6CB8FF',8]].map(([n,i,c,orden,total])=>({n,i,c,orden,total}));
+let claro=true,paso=1;
+const svg=(i,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[i]}"/></svg>`;
+const tinta=c=>claro?'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.5).toString(16).padStart(2,'0')).join(''):c;
+const hoy='data-abre="Se abre la app en Hoy"';
+const abre=h=>h.total?`data-abre="Se abre la app con el panel de «${h.n}»"`:hoy;
+const est=h=>`style="--c:${h.c};--ink:${tinta(h.c)}"`;
+const fig=(n,h)=>`<figure>${h}<figcaption>${n}</figcaption></figure>`;
+function pintar(){
+  document.documentElement.className=claro?'light':'';
+  H.forEach(h=>{h.si=h.orden<=paso;h.hechos=h.total?(h.si?h.total:paso>=5?2:0):0});
+  const total=H.reduce((t,h)=>t+(h.total||1),0),hechos=H.reduce((t,h)=>t+(h.total?h.hechos:+h.si),0),faltan=H.filter(h=>!h.si);
+  const racha=`${paso===8?117:116} días en racha`;
+  const barra=`<span class="barra"><i style="width:${hechos/total*100}%"></i></span>`;
+  const resumen=`<button class="res" ${hoy}><span><span class="peq">Hoy</span><span class="num">${hechos}<em> de ${total}</em></span></span><span>${barra}<span class="peq">${racha}</span></span></button>`;
+  const fin=(s,r)=>`<button class="fin" ${hoy}><span class="caja">${svg('check',s)}</span><span><b>Día completo</b><span class="peq">${total} de ${total} hoy</span><span class="peq">${r}</span></span></button>`;
+  const lista=max=>{
+    const n=total-hechos-Math.min(max,faltan.length);
+    return `<div class="lista">${faltan.slice(0,max).map(h=>`<button class="fila" ${est(h)} ${abre(h)}><span class="caja">${svg(h.i,17)}</span><b>${h.total?`(${h.hechos}/${h.total}) `:''}${h.n}</b></button>`).join('')}${n>0?`<button class="mas" ${hoy}>y ${n} más</button>`:''}</div>`};
+  const falta=faltan.length;
+  const w=(c,h)=>`<div class="w ${c}">${h}</div>`;
+  const cumplido=fig('Pequeño',w('p lleno',fin(24,'117 días en racha')))+fig('Mediano',w('m lleno',fin(43,'117 días en racha')));
+  const pon=(s,h)=>document.querySelector(s).innerHTML=h;
+  pon('[data-a]',falta?fig('Pequeño',w('p',resumen))+fig('Mediano',w('m',resumen+lista(3))):cumplido);
+  pon('[data-b]',cumplido);
+  const L=2*Math.PI*28;
+  pon('[data-c]',`<span class="fecha">Lunes, 28 de diciembre</span><span class="hora">${paso===1?'9:41':paso===5?'17:20':'21:35'}</span><div class="acc"><button class="circ" ${hoy} aria-label="${hechos} de ${total} hoy"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><circle cx="32" cy="32" r="28" opacity=".3"/><circle cx="32" cy="32" r="28" stroke-dasharray="${L*hechos/total} ${L}"/></svg><b>${hechos}/${total}</b></button><button class="rect" ${hoy}><b>${faltan.length?`${hechos} de ${total} hoy`:'Día completo'}</b><span>${faltan.length?`Falta: ${faltan.map(h=>h.n).join(', ')}`:racha}</span></button></div>`);
+  document.querySelectorAll('[data-hechos]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hechos===paso));
+  document.getElementById('tema').textContent=claro?'Ver en oscuro':'Ver en claro';
+}
+let reloj;
+document.addEventListener('click',e=>{
+  if(e.target.closest('#tema')){claro=!claro;return pintar()}
+  const m=e.target.closest('[data-hechos]');if(m){paso=+m.dataset.hechos;return pintar()}
+  const b=e.target.closest('[data-abre]');if(!b)return;
+  const a=document.getElementById('aviso');a.textContent=b.dataset.abre;clearTimeout(reloj);reloj=setTimeout(()=>a.textContent='',2200);
+});
+paso=5;pintar();
+</script>
+</body>
+</html>
