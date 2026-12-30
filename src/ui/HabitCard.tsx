@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { Day } from '@/domain/day';
-import type { Habit } from '@/domain/habit';
+import type { Day, Weekday } from '@/domain/day';
+import type { Habit, Marks } from '@/domain/habit';
 
 import { Card } from './Card';
 import { DayCell } from './DayCell';
@@ -18,14 +18,15 @@ type Props = {
   week: Day[];
   today: Day;
   selected: Day;
-  markedDays: ReadonlySet<Day>;
+  marks: Marks;
+  firstWeekday: Weekday;
   schedule: string;
   streak: string;
   onToggle: (day: Day) => void;
   onEdit: () => void;
 };
 
-export function HabitCard({ habit, week, today, selected, markedDays, schedule, streak, onToggle, onEdit }: Props) {
+export function HabitCard({ habit, week, today, selected, marks, firstWeekday, schedule, streak, onToggle, onEdit }: Props) {
   const { scheme } = useTheme();
   const large = useLargeText();
   const below = large || streak.length > LONG_STREAK;
@@ -60,7 +61,8 @@ export function HabitCard({ habit, week, today, selected, markedDays, schedule, 
             day={day}
             today={today}
             selected={day === selected}
-            marked={markedDays.has(day)}
+            marks={marks}
+            firstWeekday={firstWeekday}
             onToggle={() => onToggle(day)}
           />
         ))}

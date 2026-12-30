@@ -1,5 +1,5 @@
 import { addDays } from '@/domain/day';
-import { isPaused } from '@/domain/habit';
+import { indexMarks, isPaused, recoverableOn } from '@/domain/habit';
 import { habitStreak, NO_STREAK } from '@/domain/streaks';
 
 import { openTestRepository } from '../helpers/database';
@@ -39,23 +39,30 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed))('las rachas en SQL coinci
   }
 
   const density = 0.5 + next() * 0.45;
+  let recovered = 0;
   // Cruza el cambio de hora de octubre y el fin de año.
   for (let i = 0; i < 130; i++) {
     const day = addDays(START, i);
     for (const id of ids) {
-      const paused = isPaused(repository.habit(id)!, day);
-      if (next() < (paused ? 0.1 : density)) repository.toggleMark(id, day);
+      const habit = repository.habit(id)!;
+      if (next() >= (isPaused(habit, day) ? 0.1 : density)) continue;
+      // En los días que no tocan recupera, si hay algún fallo.
+      const covers = recoverableOn(habit, repository.marks(), day, repository.settings().firstWeekday);
+      if (covers) recovered += 1;
+      repository.toggleMark(id, day, covers);
     }
   }
 
+  expect(recovered).toBeGreaterThan(0);
+
   const { firstWeekday } = repository.settings();
-  const marks = repository.marks();
+  const { entries } = repository.exportData();
   // También con marcas posteriores a `today`, como si se hubiera atrasado el reloj.
   for (const offset of [0, 29, 30, 40, 97, 121, 122, 128, 129, 130, 131, 140]) {
     const today = addDays(START, offset);
     const streaks = repository.streaks(today);
     for (const habit of repository.activeHabits()) {
-      const past = new Map([[habit.id, new Set([...(marks.get(habit.id) ?? [])].filter((day) => day <= today))]]);
+      const past = indexMarks(entries.filter(({ habitId, day }) => habitId === habit.id && day <= today));
       expect({ today, id: habit.id, ...(streaks.get(habit.id) ?? NO_STREAK) }).toEqual({
         today,
         id: habit.id,

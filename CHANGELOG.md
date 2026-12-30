@@ -5,6 +5,7 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 
 ## Sin publicar
 
+- En los hábitos de días concretos se puede recuperar un día fallado: marca otro día en que no toque, esa misma semana o el primer día de la siguiente. La app te pide confirmación, el día fallado cuenta como cumplido y la racha se conserva.
 - En Estadísticas, los hábitos de un grupo salen juntos y enmarcados con su color, tanto en Resumen como en Grid. En Resumen se ve también el cumplimiento del grupo.
 - En Estadísticas, los hábitos salen siempre en el mismo orden que en Hoy, y ya no cambian de sitio al cambiar de periodo.
 

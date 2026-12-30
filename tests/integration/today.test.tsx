@@ -152,7 +152,7 @@ describe('vista de iconos', () => {
   it('un hábito que no toca no se puede marcar, pero sí editar con una pulsación larga', async () => {
     const { repository } = await openTestRepository();
     repository.updateSettings({ todayView: 'icons' });
-    const id = repository.createHabit(draft({ scheduleType: 'days', scheduleDays: [1] }), '2026-12-01');
+    const id = repository.createHabit(draft({ scheduleType: 'days', scheduleDays: [1] }), '2026-12-22');
     await renderApp(repository);
     const tile = screen.getByLabelText('Lectura, jueves 24, no toca');
     expect(tile).toBeDisabled();
@@ -342,5 +342,96 @@ describe('primer arranque', () => {
     await pressButton('Seguir sin nombre');
     expect(await screen.findByRole('header', { name: 'Hoy' })).toBeOnTheScreen();
     expect(repository.settings().userName).toBe('');
+  });
+});
+
+describe('recuperar un día', () => {
+  /** Lunes, martes y jueves; hoy es miércoles 23 y el martes se falló. */
+  async function setup() {
+    jest.setSystemTime(new Date(2026, 11, 23, 12));
+    const { repository } = await openTestRepository();
+    const id = repository.createHabit(draft({ scheduleType: 'days', scheduleDays: [1, 2, 4] }), '2026-12-21');
+    repository.toggleMark(id, '2026-12-21');
+    return { repository, id };
+  }
+  const OFFERED = 'Lectura, miércoles 23, no toca, puedes recuperar el martes';
+
+  it('pide confirmación, conserva la racha y se puede deshacer', async () => {
+    const { repository, id } = await setup();
+    await renderApp(repository);
+    expect(screen.getByText('Has cumplido 1 de 2 días. Puedes recuperar el martes hoy')).toBeOnTheScreen();
+
+    await press(OFFERED);
+    expect(screen.getByText('¿Recuperar el martes 22?')).toBeOnTheScreen();
+    expect(screen.getByText('Se marcará hoy, miércoles 23, y el martes contará como cumplido.')).toBeOnTheScreen();
+    await pressButton('Cancelar');
+    expect(repository.marks().get(id)).toEqual(new Set(['2026-12-21']));
+
+    await press(OFFERED);
+    await pressButton('Recuperar');
+    expect(markFeedback).toHaveBeenLastCalledWith(true);
+    expect(repository.marks().get(id)).toEqual(new Set(['2026-12-21', '2026-12-23']));
+    expect(screen.getByLabelText('Lectura, martes 22, recuperado el miércoles')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/Llevas 2 días en racha$/)).toBeOnTheScreen();
+
+    // Quitarla no pregunta, y el martes vuelve a ser un fallo.
+    await press('Lectura, miércoles 23, hecho');
+    expect(screen.queryByText('¿Recuperar el martes 22?')).toBeNull();
+    expect(screen.getByLabelText('Lectura, martes 22, pendiente')).toBeOnTheScreen();
+  });
+
+  it('un día normal se sigue marcando sin preguntar', async () => {
+    const { repository } = await setup();
+    await renderApp(repository);
+    await press('Lectura, martes 22, pendiente');
+    expect(screen.getByLabelText('Lectura, martes 22, hecho')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Lectura, miércoles 23, no toca')).toBeDisabled();
+  });
+
+  it('también en la vista de iconos', async () => {
+    const { repository, id } = await setup();
+    repository.updateSettings({ todayView: 'icons' });
+    await renderApp(repository);
+    expect(screen.getByText('Recuperar martes')).toBeOnTheScreen();
+    await press(OFFERED);
+    await pressButton('Recuperar');
+    expect(repository.marks().covered.get(id)).toEqual(new Map([['2026-12-22', '2026-12-23']]));
+    await pressButton('Día anterior');
+    expect(screen.getByText('Recuperado')).toBeOnTheScreen();
+    expect(screen.getByText('1 de 1 hábito ese día')).toBeOnTheScreen();
+  });
+
+  it('y en el panel de un grupo, sin entrar en «marcar los que faltan»', async () => {
+    const { repository, id } = await setup();
+    const daily = repository.createHabit(draft({ name: 'Hierro' }), '2026-12-23');
+    const other = repository.createHabit(draft({ name: 'Calcio' }), '2026-12-23');
+    repository.createGroup({ name: 'Rutina', icon: 'pill', color: '#FF8FA3' }, [id, daily, other]);
+    await renderApp(repository);
+    await fireEvent.press(screen.getAllByLabelText('Rutina, grupo, miércoles 23, 0 de 2 hechos')[0]);
+    expect(await screen.findByText('Puedes recuperar el martes')).toBeOnTheScreen();
+    await pressButton('Marcar los 2 que faltan');
+    expect(repository.marks().get(id)).toEqual(new Set(['2026-12-21']));
+    await press(OFFERED);
+    await pressButton('Recuperar');
+    expect(repository.marks().covered.get(id)?.get('2026-12-22')).toBe('2026-12-23');
+
+    await pressButton('Cerrar');
+    await pressButton('Día anterior');
+    await fireEvent.press((await screen.findAllByLabelText(/^Rutina, grupo, martes 22/))[0]);
+    expect(await screen.findByText('Recuperado el miércoles')).toBeOnTheScreen();
+  });
+
+  it('la confirmación se cierra al pulsar un aviso', async () => {
+    const { repository, id } = await setup();
+    const daily = repository.createHabit(draft({ name: 'Hierro' }), '2026-12-23');
+    repository.createGroup({ name: 'Rutina', icon: 'pill', color: '#FF8FA3' }, [daily]);
+    await renderApp(repository);
+    for (const opened of [id, daily]) {
+      await press(OFFERED);
+      expect(screen.getByText('¿Recuperar el martes 22?')).toBeOnTheScreen();
+      await act(async () => fakePort.open([opened]));
+      expect(screen.queryByText('¿Recuperar el martes 22?', { includeHiddenElements: true })).toBeNull();
+    }
+    expect(await screen.findByText('Hoy · mié 23 dic — 0 de 1')).toBeOnTheScreen();
   });
 });

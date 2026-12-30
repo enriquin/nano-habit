@@ -52,6 +52,8 @@ export const entries = sqliteTable(
     /** Reservado para hábitos cuantitativos; hoy siempre es 1. */
     value: real('value').notNull().default(1),
     note: text('note'),
+    /** Día anterior que recupera esta marca, si se hizo en uno que no tocaba; nulo si no recupera ninguno. */
+    covers: text('covers'),
   },
   (table) => [primaryKey({ columns: [table.habitId, table.day] }), index('entry_day_idx').on(table.day)],
 );

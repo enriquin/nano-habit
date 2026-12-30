@@ -1,15 +1,14 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
 import { formatLongDay, monthName, startOfMonth, toDay, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
 import { commonGroup, slotsOf } from '@/domain/groups';
-import { countIn, daysOf, describeSchedule, isPeriodic, periodOf, progressOn } from '@/domain/habit';
+import { countIn, describeSchedule, isPeriodic, periodOf, progressOn } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeHabitStreak } from '@/domain/stats';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
-import { markFeedback } from '@/platform/haptics';
 import { answerCrashReports, useCrashReports } from '@/platform/useCrashReports';
 import { useExactReminders, useOpenedReminder, useReminderPermission } from '@/platform/useReminders';
 import { Button } from '@/ui/Button';
@@ -24,6 +23,7 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { useMark } from '@/ui/useMark';
 import { useNow } from '@/ui/useNow';
 import { useToday } from '@/ui/useToday';
 
@@ -63,9 +63,9 @@ export default function TodayScreen() {
     exact: exact !== false,
   });
 
-  function toggle(id: number, day: Day) {
-    markFeedback(repository.toggleMark(id, day));
-  }
+  const { toggle, confirmation, dismiss } = useMark(today);
+  // Si se abre otra pantalla, por ejemplo desde un enlace, la confirmación se quedaría encima.
+  useFocusEffect(useCallback(() => dismiss, [dismiss]));
   const edit = (id: number) => router.push({ pathname: '/habit/[id]', params: { id } });
   const openGroup = (id: number, day: Day) => router.push({ pathname: '/group/[id]', params: { id, day } });
   const editGroup = (id: number) => router.push({ pathname: '/group/[id]/edit', params: { id } });
@@ -74,6 +74,7 @@ export default function TodayScreen() {
   useOpenedReminder((habitIds) => {
     const day = toDay(new Date());
     setPicked({ day, today: day });
+    dismiss();
     router.dismissTo('/');
     const group = commonGroup(habits, habitIds);
     if (group !== null) openGroup(group, day);
@@ -130,7 +131,7 @@ export default function TodayScreen() {
               firstWeekday={firstWeekday}
               onOpenGroup={({ id }) => openGroup(id, selected)}
               onEditGroup={({ id }) => editGroup(id)}
-              onToggle={(habit) => toggle(habit.id, selected)}
+              onToggle={(habit) => toggle(habit, selected)}
               onEdit={(habit) => edit(habit.id)}
             />
           ) : (
@@ -167,7 +168,8 @@ export default function TodayScreen() {
                     week={week}
                     today={today}
                     selected={selected}
-                    markedDays={daysOf(marks, habit.id)}
+                    marks={marks}
+                    firstWeekday={firstWeekday}
                     schedule={describeSchedule(habit, firstWeekday)}
                     streak={[
                       ...(isPeriodic(habit.scheduleType)
@@ -178,7 +180,7 @@ export default function TodayScreen() {
                         : []),
                       describeHabitStreak(habit, marks, streaks.get(habit.id) ?? NO_STREAK, today, firstWeekday),
                     ].join(' · ')}
-                    onToggle={(day) => toggle(habit.id, day)}
+                    onToggle={(day) => toggle(habit, day)}
                     onEdit={() => edit(habit.id)}
                   />
                 );
@@ -223,6 +225,7 @@ export default function TodayScreen() {
               </View>
             </Card>
           )}
+          {confirmation}
         </>
       )}
     </Screen>

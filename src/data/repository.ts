@@ -158,7 +158,7 @@ export class Repository {
 
   marks(): Marks {
     return this.cached('marks', () =>
-      indexMarks(this.db.select({ habitId: entries.habitId, day: entries.day }).from(entries).all()),
+      indexMarks(this.db.select({ habitId: entries.habitId, day: entries.day, covers: entries.covers }).from(entries).all()),
     );
   }
 
@@ -170,14 +170,17 @@ export class Repository {
     });
   }
 
-  /** Marca el día o quita la marca. Devuelve si ha quedado marcado. */
-  toggleMark(habitId: number, day: Day): boolean {
+  /**
+   * Marca el día o quita la marca. Devuelve si ha quedado marcado. `covers` es el fallo que recupera: va en la
+   * propia marca, así que al quitarla vuelve a ser un fallo.
+   */
+  toggleMark(habitId: number, day: Day, covers: Day | null = null): boolean {
     const removed = this.db
       .delete(entries)
       .where(and(eq(entries.habitId, habitId), eq(entries.day, day)))
       .returning({ day: entries.day })
       .all();
-    if (removed.length === 0) this.db.insert(entries).values({ habitId, day }).run();
+    if (removed.length === 0) this.db.insert(entries).values({ habitId, day, covers }).run();
     this.changed();
     return removed.length === 0;
   }

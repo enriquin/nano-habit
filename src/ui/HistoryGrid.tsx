@@ -111,7 +111,7 @@ function Month({ slots, habits, rows, today }: { slots: Slot[]; habits: Habit[];
   // Tonos translúcidos: una celda vacía en fin de semana suma los dos y se sigue distinguiendo.
   const weekend = (day: Day) => isWeekend(day) && { backgroundColor: `${colors.text}24` };
   const fill = (state: GridCell, color: string) =>
-    ({ done: color, open: `${colors.text}14`, off: 'transparent' })[state];
+    ({ done: color, recovered: `${color}55`, open: `${colors.text}14`, off: 'transparent' })[state];
 
   return (
     <Card style={styles.card}>
@@ -150,7 +150,14 @@ function Month({ slots, habits, rows, today }: { slots: Slot[]; habits: Habit[];
             {rows.map(({ day, cells }) => (
               <View key={day} style={[styles.row, styles.cells, weekend(day)]}>
                 {habits.map(({ id, color }, i) => (
-                  <View key={id} style={[styles.cell, { marginLeft: margins[i], backgroundColor: fill(cells[i], color) }]} />
+                  <View
+                    key={id}
+                    style={[
+                      styles.cell,
+                      { marginLeft: margins[i], backgroundColor: fill(cells[i], color) },
+                      cells[i] === 'recovered' && { borderWidth: 1.5, borderColor: inkFor(color, scheme) },
+                    ]}
+                  />
                 ))}
               </View>
             ))}
@@ -165,7 +172,7 @@ function Month({ slots, habits, rows, today }: { slots: Slot[]; habits: Habit[];
 }
 
 function describeRow(day: Day, cells: GridCell[], habits: Habit[]): string {
-  const done = habits.filter((_, i) => cells[i] === 'done').map(({ name }) => name);
+  const done = habits.flatMap(({ name }, i) => (cells[i] === 'done' ? [name] : cells[i] === 'recovered' ? [`${name}, recuperado otro día`] : []));
   return `${weekdayNames[weekdayOf(day)]} ${dayOfMonth(day)}: ${done.join(', ') || 'nada marcado'}`;
 }
 

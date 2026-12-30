@@ -1,7 +1,7 @@
 import type { Repository } from '@/data/repository';
 import type { Day } from '@/domain/day';
 import { slotsOf, type Slot } from '@/domain/groups';
-import { isMarked, progressOn, type Marks } from '@/domain/habit';
+import { isRecovery, progressOn, type Marks } from '@/domain/habit';
 import type { ThemePreference } from '@/domain/settings';
 import { overallStreak, streakUnit } from '@/domain/streaks';
 
@@ -46,12 +46,13 @@ export function widgetView(repository: Repository, today: Day): WidgetView {
 function cellOf(slot: Slot, marks: Marks, today: Day, firstWeekday: number): WidgetCell {
   if (slot.kind === 'habit') {
     const { id, name, icon, color } = slot.habit;
-    const marked = isMarked(marks, id, today);
-    const { excused, disabled, label } = dayStatus(slot.habit, today, today, marked);
+    const { marked, excused, recovers, disabled, label } = dayStatus(slot.habit, today, today, marks, firstWeekday);
+    // Recuperar un día pide confirmación, y aquí un toque marca sin preguntar: se hace en la app, y también quitarlo.
+    const off = disabled || recovers !== null;
     return {
       name, icon, color, label,
-      look: marked ? 'done' : disabled ? 'off' : excused ? 'optional' : 'pending',
-      tap: disabled ? undefined : { action: MARK_ACTION, data: { habitId: id, day: today, marked: !marked } },
+      look: marked ? 'done' : off ? 'off' : excused ? 'optional' : 'pending',
+      tap: off || isRecovery(slot.habit, marks, today) ? undefined : { action: MARK_ACTION, data: { habitId: id, day: today, marked: !marked } },
     };
   }
   const { id, name, icon, color } = slot.group;

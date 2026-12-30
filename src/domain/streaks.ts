@@ -1,11 +1,11 @@
 import { addDays, type Day, type Weekday } from './day';
-import { activeDays, countIn, daysOf, isPaused, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
+import { activeDays, countIn, daysOf, isFulfilled, isPaused, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
 
 /**
  * Definición de racha:
  *
  * - Hábito diario o de días concretos: días previstos seguidos con marca. Los días que no tocan
- *   ni suman ni rompen.
+ *   ni suman ni rompen, y un fallo recuperado otro día cuenta como marcado.
  * - Hábito semanal o mensual: semanas o meses seguidos que llegan a su mínimo de veces.
  * - Lo que aún se puede cumplir (hoy, o la semana o el mes en curso) nunca rompe la racha.
  * - El tiempo que pasó archivado tampoco: ni esos días, ni las semanas o meses que los contienen.
@@ -24,16 +24,15 @@ function longestRun(results: Iterable<boolean>): Streak {
   return { current, best };
 }
 
-const firstMark = (days: ReadonlySet<Day>): Day | undefined =>
-  days.size === 0 ? undefined : [...days].reduce((a, b) => (a < b ? a : b));
+const earliest = (days: Iterable<Day>): Day | undefined => [...days].sort()[0];
 
 /**
  * Racha de un hábito. Es la definición de referencia: la app la calcula en SQL
  * (`data/streaksQuery`) y un test comprueba que ambas coinciden.
  */
 export function habitStreak(habit: Habit, marks: Marks, today: Day, firstWeekday: Weekday): Streak {
-  const days = daysOf(marks, habit.id);
-  const start = firstMark(days);
+  // Lo recuperado puede ser anterior a la primera marca.
+  const start = earliest([...daysOf(marks, habit.id), ...(marks.covered.get(habit.id)?.keys() ?? [])]);
   if (!start || start > today) return NO_STREAK;
 
   const results: boolean[] = [];
@@ -44,7 +43,7 @@ export function habitStreak(habit: Habit, marks: Marks, today: Day, firstWeekday
     }
   } else {
     for (let day = start; day <= today; day = addDays(day, 1)) {
-      const done = days.has(day);
+      const done = isFulfilled(habit, marks, day);
       if (isScheduled(habit, day) && (done || (day < today && !isPaused(habit, day)))) results.push(done);
     }
   }
@@ -75,7 +74,7 @@ export function periodTarget(habit: Habit, period: Day[], isActive: (day: Day) =
 export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWeekday: Weekday): Streak {
   const marked = new Set<Day>();
   for (const { id } of habits) for (const day of daysOf(marks, id)) marked.add(day);
-  const start = firstMark(marked);
+  const start = earliest(marked);
   if (!start || start > today) return NO_STREAK;
 
   const firstCreated = habits.map(({ createdAt }) => createdAt).reduce((a, b) => (a < b ? a : b));
@@ -84,7 +83,7 @@ export function overallStreak(habits: Habit[], marks: Marks, today: Day, firstWe
     const from = startOf(habit, marks);
     const isActive = (day: Day) => counts(day) || (day >= from && day < firstCreated);
     const type = habit.scheduleType;
-    if (!isPeriodic(type)) return (day: Day) => isActive(day) && isScheduled(habit, day);
+    if (!isPeriodic(type)) return (day: Day) => isActive(day) && isScheduled(habit, day) && !isFulfilled(habit, marks, day);
     const days = daysOf(marks, habit.id);
     return (day: Day) => {
       if (!isActive(day)) return false;

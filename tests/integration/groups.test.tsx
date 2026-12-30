@@ -21,14 +21,14 @@ afterEach(() => {
 const press = (label: string | RegExp) => fireEvent.press(screen.getByLabelText(label));
 const pressButton = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
-/** Lectura suelta y «Medicamentos» con Omeprazol, Hierro y Calcio, que solo toca los lunes. */
+/** Lectura suelta y «Medicamentos» con Omeprazol, Hierro y Calcio, que solo toca los sábados. */
 async function setup(todayView: TodayView = 'icons') {
   const { repository } = await openTestRepository();
   const [reading, omeprazole, iron, calcium] = [
     draft(),
     draft({ name: 'Omeprazol' }),
     draft({ name: 'Hierro' }),
-    draft({ name: 'Calcio', scheduleType: 'days', scheduleDays: [1] }),
+    draft({ name: 'Calcio', scheduleType: 'days', scheduleDays: [6] }),
   ].map((item) => repository.createHabit(item, '2026-12-01'));
   const group = repository.createGroup({ name: 'Medicamentos', icon: 'pill', color: '#FF8FA3' }, [omeprazole, iron, calcium]);
   repository.updateSettings({ todayView });

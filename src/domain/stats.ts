@@ -1,5 +1,5 @@
 import { addDays, monthOf, shortMonth, startOfMonth, startOfWeek, weekOf, weekdayNames, weekdayOf, type Day, type Weekday } from './day';
-import { activeDays, countIn, daysOf, isMarked, isPeriodic, isScheduled, periodOf, startOf, type Habit, type Marks, type PeriodType } from './habit';
+import { activeDays, countIn, daysOf, isFulfilled, isMarked, isPeriodic, isScheduled, periodOf, recoverableOn, startOf, type Habit, type Marks, type PeriodType } from './habit';
 import { describeStreak, periodsBetween, periodTarget, streakUnit, type Streak } from './streaks';
 
 export type Compliance = { done: number; expected: number };
@@ -36,7 +36,7 @@ export function compliance(habit: Habit, marks: Marks, today: Day, firstWeekday:
   }
 
   for (let day = from; day <= today; day = addDays(day, 1)) {
-    const done = days.has(day);
+    const done = isFulfilled(habit, marks, day);
     if (!isActive(day) || !isScheduled(habit, day) || (day === today && !done)) continue;
     total.expected += 1;
     if (done) total.done += 1;
@@ -60,7 +60,7 @@ function recentDays(habit: Habit, marks: Marks, today: Day): Compliance {
   const expected = Array.from({ length: RECENT_DAYS }, (_, i) => addDays(today, -i - 1)).filter(
     (day) => isActive(day) && isScheduled(habit, day),
   );
-  return { done: expected.filter((day) => isMarked(marks, habit.id, day)).length, expected: expected.length };
+  return { done: expected.filter((day) => isFulfilled(habit, marks, day)).length, expected: expected.length };
 }
 
 /**
@@ -89,15 +89,18 @@ function nextTurn(habit: Habit, today: Day): string {
 /**
  * La racha del hábito. Si se rompió, dice cuánto se ha cumplido últimamente: un fallo suelto no borra lo
  * conseguido. A los semanales y mensuales no se les pide retomarlo, porque Hoy ya dice cuánto les falta.
+ * Si hoy se puede recuperar un fallo, lo ofrece.
  */
 export function describeHabitStreak(habit: Habit, marks: Marks, streak: Streak, today: Day, firstWeekday: Weekday): string {
   const type = habit.scheduleType;
   const text = describeStreak(streak, type);
-  if (streak.current > 0 || streak.best === 0) return text;
+  const missed = recoverableOn(habit, marks, today, firstWeekday);
+  const recovery = missed && `Puedes recuperar el ${weekdayNames[weekdayOf(missed)]} hoy`;
+  if (streak.current > 0 || streak.best === 0) return recovery ? `${text}. ${recovery}` : text;
   const { done, expected } = isPeriodic(type) ? recentPeriods(habit, type, marks, today, firstWeekday) : recentDays(habit, marks, today);
   // Un cero desanima, y un pleno contradice que la racha esté rota.
   const recent = done === 0 || done === expected ? text : `Has cumplido ${done} de ${expected} ${streakUnit(expected, type)}`;
-  return isPeriodic(type) ? recent : `${recent}. Retómalo ${nextTurn(habit, today)}`;
+  return isPeriodic(type) ? recent : `${recent}. ${recovery ?? `Retómalo ${nextTurn(habit, today)}`}`;
 }
 
 export type HeatLevel = 0 | 1 | 2 | 3;
@@ -116,7 +119,7 @@ export function heatmap(habits: Habit[], marks: Marks, today: Day, firstWeekday:
       for (const { habit, isActive } of tracked) {
         if (isMarked(marks, habit.id, day)) done += 1;
         // A un hábito semanal o mensual no se le puede exigir un día suelto.
-        else if (!isPeriodic(habit.scheduleType) && isActive(day) && isScheduled(habit, day)) missing += 1;
+        else if (!isPeriodic(habit.scheduleType) && isActive(day) && isScheduled(habit, day) && !isFulfilled(habit, marks, day)) missing += 1;
       }
       const share = done === 0 ? 0 : done / (done + missing);
       return { day, level: share === 0 ? 0 : share < 0.5 ? 1 : share < 1 ? 2 : 3 };
@@ -141,8 +144,8 @@ export function monthRange(cells: HeatCell[]): string {
   return from === to ? from : `${from} – ${to}`;
 }
 
-/** `done`: marcado. `open`: admitía una marca y no la tiene. `off`: no tocaba o el hábito no existía. */
-export type GridCell = 'done' | 'open' | 'off';
+/** `done`: marcado. `recovered`: se hizo otro día. `open`: admitía una marca y no la tiene. `off`: no tocaba o el hábito no existía. */
+export type GridCell = 'done' | 'recovered' | 'open' | 'off';
 export type GridRow = { day: Day; cells: GridCell[] };
 
 /**
@@ -155,7 +158,8 @@ export function historyGrid(habits: Habit[], marks: Marks, today: Day): GridRow[
   const first = habits.map((habit) => startOf(habit, marks)).reduce((a, b) => (a < b ? a : b));
   const toCell = (day: Day) => ({ habit, isActive }: (typeof tracked)[number]): GridCell => {
     if (isMarked(marks, habit.id, day)) return 'done';
-    return isActive(day) && isScheduled(habit, day) ? 'open' : 'off';
+    if (!isActive(day) || !isScheduled(habit, day)) return 'off';
+    return isFulfilled(habit, marks, day) ? 'recovered' : 'open';
   };
 
   const months: GridRow[][] = [];

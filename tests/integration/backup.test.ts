@@ -45,7 +45,7 @@ it('exportar, reinstalar e importar deja exactamente los mismos datos', async ()
 it('si la importación falla a medias no se pierde nada', async () => {
   const repository = await populated();
   const before = repository.exportData();
-  const broken = { ...before, entries: [...before.entries, { habitId: 999, day: TODAY, value: 1, note: null }] };
+  const broken = { ...before, entries: [...before.entries, { habitId: 999, day: TODAY, value: 1, note: null, covers: null }] };
 
   expect(() => repository.importData(broken)).toThrow();
   expect(repository.exportData()).toEqual(before);

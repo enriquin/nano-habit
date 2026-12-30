@@ -32,7 +32,10 @@ describe('racha rota', () => {
   it('en días concretos cuenta los previstos, y pide retomarlo el siguiente que toca', () => {
     const marks = ['2026-12-18', '2026-12-21'];
     const lxv = { scheduleType: 'days', scheduleDays: [1, 3, 5], createdAt: '2026-12-16' } as const;
-    expect(describe21(habit({ ...lxv, scheduleDays: [...lxv.scheduleDays] }), marks)).toBe('Has cumplido 2 de 4 días. Retómalo el viernes');
+    expect(describe21(habit({ ...lxv, scheduleDays: [...lxv.scheduleDays] }), marks)).toBe('Has cumplido 2 de 4 días. Puedes recuperar el miércoles hoy');
+    // Un miércoles que se deja sin recuperar: el lunes ya toca, así que hoy no hay nada que ofrecer.
+    const mj = habit({ ...lxv, scheduleDays: [1, 3, 4] });
+    expect(describe21(mj, marks)).toMatch(/Retómalo hoy$/);
     expect(describe21(habit({ ...lxv, scheduleDays: [1, 3, 4, 5] }), marks)).toBe('Has cumplido 2 de 5 días. Retómalo hoy');
   });
 

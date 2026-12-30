@@ -145,3 +145,16 @@ it('la ventana de un grupo que ya no existe se cierra', async () => {
   await act(async () => {});
   expect(exit).toHaveBeenCalled();
 });
+
+it('un fallo no se recupera desde el widget, que marca sin preguntar', async () => {
+  const { repository, gym } = await setup();
+  expect(tapOf(repository, 'Ejercicio')).toBeUndefined();
+  await handleMark(repository, { habitId: gym, day: TODAY, marked: true });
+  expect(repository.marks().get(gym)).toBeUndefined();
+
+  // Tampoco se quita: después no se podría rehacer desde ahí.
+  repository.toggleMark(gym, TODAY, '2026-12-21');
+  expect(widgetView(repository, TODAY).cells.at(-1)).toMatchObject({ name: 'Ejercicio', look: 'done', tap: undefined });
+  await handleMark(repository, { habitId: gym, day: TODAY, marked: false });
+  expect(repository.marks().covered.get(gym)?.get('2026-12-21')).toBe(TODAY);
+});

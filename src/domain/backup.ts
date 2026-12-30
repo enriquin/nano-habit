@@ -3,7 +3,7 @@ import { isValidGroupName, type Group } from './groups';
 import { isValidName, isValidSchedule, type Habit, type Pause } from './habit';
 import { parseSettings, type Settings } from './settings';
 
-export type Entry = { habitId: number; day: Day; value: number; note: string | null };
+export type Entry = { habitId: number; day: Day; value: number; note: string | null; covers: Day | null };
 
 /** `todayView` falta en las copias de la 1.0.0, que no tenía la vista de iconos. */
 type BackupSettings = Omit<Settings, 'todayView'> & Partial<Pick<Settings, 'todayView'>>;
@@ -144,7 +144,9 @@ function parseEntry(raw: unknown): Entry {
   if (isRecord(raw)) {
     const { habitId, day, value, note = null } = raw;
     if (isId(habitId) && isValidDay(day) && Number.isFinite(value) && (note === null || typeof note === 'string')) {
-      return { habitId, day, value: value as number, note };
+      // Hasta la 1.2.0 no se podían recuperar días. Si no vale, la marca se conserva igual.
+      const covers = isValidDay(raw.covers) && raw.covers < day ? raw.covers : null;
+      return { habitId, day, value: value as number, note, covers };
     }
   }
   throw new BackupError('La copia tiene una marca con datos no válidos.');

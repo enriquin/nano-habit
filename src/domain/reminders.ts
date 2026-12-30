@@ -1,5 +1,5 @@
 import { addDays, atTime, dayOfMonth, toDay, weekdayNames, weekdayOf, type Day } from './day';
-import { daysOf, isPaused, isPending, isPeriodic, isScheduled, periodOf, type Habit, type Marks } from './habit';
+import { daysOf, isFulfilled, isPaused, isPending, isPeriodic, isScheduled, periodOf, type Habit, type Marks } from './habit';
 import type { Settings } from './settings';
 
 /** `night` y `morning` son los avisos generales; `habit`, el de un hábito con hora propia. */
@@ -102,11 +102,10 @@ function missedBefore(input: Input, day: Day): number {
  * falló más veces seguidas. Solo mira los días que tocaban, y no más atrás de cuando se restauró.
  */
 function firstMiss(habit: Habit, marks: Marks, day: Day): Day | null {
-  const days = daysOf(marks, habit.id);
   let missed: Day | null = null;
   for (let d = addDays(day, -1); d >= habit.createdAt && !isPaused(habit, d); d = addDays(d, -1)) {
     if (!isScheduled(habit, d)) continue;
-    if (days.has(d)) break;
+    if (isFulfilled(habit, marks, d)) break;
     if (missed) return null;
     missed = d;
   }

@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
-import { describeDay, firstEditableDay, formatShortDay, isValidDay, type Day } from '@/domain/day';
+import { describeDay, firstEditableDay, formatShortDay, isValidDay, weekdayNames, weekdayOf, type Day } from '@/domain/day';
 import { describeSchedule, isMarked, progressOn, type Habit } from '@/domain/habit';
 import { markFeedback } from '@/platform/haptics';
 
@@ -13,12 +13,15 @@ import { SheetFrame } from './Sheet';
 import { Text } from './Text';
 import { inkFor, useTheme } from './theme';
 import { useLargeText } from './useLargeText';
+import { useMark } from './useMark';
 import { useToday } from './useToday';
 
 type Props = {
   groupId: number;
   /** Día que se marca; hoy si falta. */
   day?: string;
+  /** Si hay otra pantalla encima, la confirmación no se enseña: la taparía. */
+  focused?: boolean;
   onClose: () => void;
   /** Sin ellos no se puede editar: es el caso de la ventana que abre el widget. */
   onEditGroup?: () => void;
@@ -26,7 +29,7 @@ type Props = {
 };
 
 /** Panel con los hábitos de un grupo para marcarlos en un día. */
-export function GroupPanel({ groupId: id, day: requested, onClose, onEditGroup, onEditHabit }: Props) {
+export function GroupPanel({ groupId: id, day: requested, focused = true, onClose, onEditGroup, onEditHabit }: Props) {
   const repository = useRepository();
   const today = useToday();
   const { colors } = useTheme();
@@ -36,6 +39,7 @@ export function GroupPanel({ groupId: id, day: requested, onClose, onEditGroup, 
     marks: r.marks(),
     firstWeekday: r.settings().firstWeekday,
   }));
+  const { toggle, confirmation } = useMark(today);
   /** Lo marcado de golpe, mientras se pueda deshacer. */
   const [undo, setUndo] = useState<{ day: Day; ids: number[] } | null>(null);
   // Si se abrió en «hoy», a medianoche pasa al día nuevo, igual que la pantalla de Hoy.
@@ -52,10 +56,7 @@ export function GroupPanel({ groupId: id, day: requested, onClose, onEditGroup, 
   const asked = requested === openedOn ? today : requested;
   const day = asked && isValidDay(asked) && asked <= today && asked >= firstEditableDay(today) ? asked : today;
   const { done, total, pending } = progressOn(habits, marks, day, firstWeekday);
-  const rows = habits.map((habit) => {
-    const marked = isMarked(marks, habit.id, day);
-    return { habit, marked, status: dayStatus(habit, day, today, marked) };
-  });
+  const rows = habits.map((habit) => ({ habit, status: dayStatus(habit, day, today, marks, firstWeekday) }));
   const available = rows.filter(({ status }) => !status.disabled);
   const unavailable = rows.filter(({ status }) => status.disabled);
 
@@ -91,17 +92,24 @@ export function GroupPanel({ groupId: id, day: requested, onClose, onEditGroup, 
         )}
       </View>
       <ScrollView style={styles.scroll}>
-        {available.map(({ habit, marked, status }) => (
+        {available.map(({ habit, status }) => (
           <MemberRow
             key={habit.id}
             habit={habit}
-            detail={describeSchedule(habit, firstWeekday)}
+            detail={
+              status.recovers
+                ? `Puedes recuperar el ${weekdayNames[weekdayOf(status.recovers)]}`
+                : status.recovered
+                  ? `Recuperado el ${weekdayNames[weekdayOf(status.recovered)]}`
+                  : describeSchedule(habit, firstWeekday)
+            }
             check={{
               label: status.label,
-              marked,
+              marked: status.marked,
+              recovered: status.recovered !== null,
               onToggle: () => {
                 setUndo(null);
-                markFeedback(repository.toggleMark(habit.id, day));
+                toggle(habit, day);
               },
             }}
             onEdit={edit(habit)}
@@ -125,6 +133,7 @@ export function GroupPanel({ groupId: id, day: requested, onClose, onEditGroup, 
           onPress={() => setAll(pending.map((habit) => habit.id), true)}
         />
       )}
+      {focused && confirmation}
     </SheetFrame>
   );
 }
@@ -143,7 +152,7 @@ type RowProps = {
   habit: Habit;
   detail: string;
   /** Falta si ese día no se puede marcar. */
-  check?: { label: string; marked: boolean; onToggle: () => void };
+  check?: { label: string; marked: boolean; recovered: boolean; onToggle: () => void };
   onEdit?: () => void;
 };
 
@@ -180,8 +189,9 @@ function MemberRow({ habit, detail, check, onEdit }: RowProps) {
           onPress={check.onToggle}
           style={({ pressed }) => [styles.member, pressed && styles.pressed]}>
           {content}
-          <View style={[styles.check, check.marked ? { backgroundColor: habit.color, borderColor: ink } : { borderColor: colors.textDisabled }]}>
+          <View style={[styles.check, check.marked ? { backgroundColor: habit.color, borderColor: ink } : { borderColor: check.recovered ? ink : colors.textDisabled }]}>
             {check.marked && <Icon name="check" size={16} strokeWidth={3} color={colors.onAccent} />}
+            {check.recovered && <Icon name="check" size={14} strokeWidth={3} color={ink} />}
           </View>
         </Pressable>
       ) : (

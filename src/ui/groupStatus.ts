@@ -19,7 +19,7 @@ export type GroupStatus = {
 export function groupStatus(group: Group, habits: Habit[], marks: Marks, day: Day, today: Day, firstWeekday: Weekday): GroupStatus {
   const { done, total } = progressOn(habits, marks, day, firstWeekday);
   const state = total === 0 ? 'none' : done === 0 ? 'empty' : done < total ? 'partial' : 'complete';
-  const optional = state === 'none' && habits.some((habit) => !dayStatus(habit, day, today, false).disabled);
+  const optional = state === 'none' && habits.some((habit) => !dayStatus(habit, day, today, marks, firstWeekday).disabled);
   const progress = () => {
     if (day > today) return 'día futuro';
     if (optional) return 'nada previsto, se puede marcar';

@@ -1,4 +1,4 @@
-import { diffDays, isValidTime, monthOf, orderedWeekdays, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
+import { addDays, diffDays, isValidTime, monthOf, orderedWeekdays, startOfWeek, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
 
 export type ScheduleType = 'daily' | 'days' | 'weekly' | 'monthly';
 
@@ -32,10 +32,11 @@ export type Habit = HabitDraft & {
   groupId: number | null;
 };
 
-export type Mark = { habitId: number; day: Day };
+/** `covers` es el día fallado que recupera la marca, si se hizo en uno que no tocaba. */
+export type Mark = { habitId: number; day: Day; covers?: Day | null };
 
-/** Días marcados de cada hábito. */
-export type Marks = ReadonlyMap<number, ReadonlySet<Day>>;
+/** Días marcados de cada hábito y, en `covered`, los fallados que se recuperaron, con el día en que se hizo. */
+export type Marks = ReadonlyMap<number, ReadonlySet<Day>> & { readonly covered: ReadonlyMap<number, ReadonlyMap<Day, Day>> };
 
 export const MAX_NAME_LENGTH = 40;
 export const MAX_TIMES: Record<PeriodType, number> = { weekly: 6, monthly: 20 };
@@ -49,12 +50,17 @@ const NO_DAYS: ReadonlySet<Day> = new Set();
 
 export function indexMarks(marks: Iterable<Mark>): Marks {
   const index = new Map<number, Set<Day>>();
-  for (const { habitId, day } of marks) {
+  const covered = new Map<number, Map<Day, Day>>();
+  for (const { habitId, day, covers } of marks) {
     const days = index.get(habitId);
     if (days) days.add(day);
     else index.set(habitId, new Set([day]));
+    if (!covers) continue;
+    const recovered = covered.get(habitId);
+    if (recovered) recovered.set(covers, day);
+    else covered.set(habitId, new Map([[covers, day]]));
   }
-  return index;
+  return Object.assign(index, { covered });
 }
 
 export const daysOf = (marks: Marks, habitId: number): ReadonlySet<Day> => marks.get(habitId) ?? NO_DAYS;
@@ -65,6 +71,23 @@ export const isMarked = (marks: Marks, habitId: number, day: Day): boolean => da
 export function isScheduled(habit: Pick<Habit, 'scheduleType' | 'scheduleDays'>, day: Day): boolean {
   return habit.scheduleType !== 'days' || habit.scheduleDays.includes(weekdayOf(day));
 }
+
+/**
+ * Día en que se recuperó `day`, o `undefined` si no se recuperó. Si al cambiar la frecuencia ese día ha pasado
+ * a tocar, o el hábito es semanal o mensual, la marca ya cuenta por sí misma y no puede contar dos veces.
+ */
+export function recoveredOn(habit: Pick<Habit, 'id' | 'scheduleType' | 'scheduleDays'>, marks: Marks, day: Day): Day | undefined {
+  const doneOn = marks.covered.get(habit.id)?.get(day);
+  return doneOn === undefined || isScheduled(habit, doneOn) ? undefined : doneOn;
+}
+
+/** ¿La marca de ese día recupera otro? */
+export const isRecovery = (habit: Pick<Habit, 'id' | 'scheduleType' | 'scheduleDays'>, marks: Marks, day: Day): boolean =>
+  !isScheduled(habit, day) && [...(marks.covered.get(habit.id)?.values() ?? [])].includes(day);
+
+/** ¿Está cumplido ese día, porque se marcó o porque se recuperó otro? */
+export const isFulfilled = (habit: Pick<Habit, 'id' | 'scheduleType' | 'scheduleDays'>, marks: Marks, day: Day): boolean =>
+  isMarked(marks, habit.id, day) || recoveredOn(habit, marks, day) !== undefined;
 
 /** Primer día con algo que contar: el de creación, o uno anterior si el usuario lo marcó. */
 export function startOf(habit: Habit, marks: Marks): Day {
@@ -91,6 +114,19 @@ export function activeDays(habit: Habit, marks: Marks): (day: Day) => boolean {
 export const periodOf = (type: PeriodType, day: Day, firstWeekday: Weekday): Day[] =>
   type === 'weekly' ? weekOf(day, firstWeekday) : monthOf(day);
 
+/**
+ * Fallo que se recuperaría marcando `day`, o `null` si no hay ninguno. Solo se recupera en un día que no toca,
+ * después del fallo y hasta el primer día de la semana siguiente. Si hay varios, el más antiguo.
+ */
+export function recoverableOn(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): Day | null {
+  const isActive = activeDays(habit, marks);
+  if (isScheduled(habit, day) || isMarked(marks, habit.id, day) || !isActive(day)) return null;
+  for (let missed = startOfWeek(addDays(day, -1), firstWeekday); missed < day; missed = addDays(missed, 1)) {
+    if (isActive(missed) && isScheduled(habit, missed) && !isFulfilled(habit, marks, missed)) return missed;
+  }
+  return null;
+}
+
 export function countIn(period: Day[], habit: Habit, marks: Marks): number {
   const days = daysOf(marks, habit.id);
   return period.filter((d) => days.has(d)).length;
@@ -102,7 +138,7 @@ export function countIn(period: Day[], habit: Habit, marks: Marks): number {
  * diario daría avisos todas las noches por algo que se hace una vez.
  */
 export function isPending(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): boolean {
-  if (isMarked(marks, habit.id, day) || !activeDays(habit, marks)(day)) return false;
+  if (isFulfilled(habit, marks, day) || !activeDays(habit, marks)(day)) return false;
   if (isPeriodic(habit.scheduleType)) {
     const period = periodOf(habit.scheduleType, day, firstWeekday);
     const missing = habit.timesPerPeriod - countIn(period, habit, marks);
@@ -116,7 +152,7 @@ export function isPending(habit: Habit, marks: Marks, day: Day, firstWeekday: We
 export type DayProgress = { done: number; total: number; pending: Habit[] };
 
 export function progressOn(habits: Habit[], marks: Marks, day: Day, firstWeekday: Weekday): DayProgress {
-  const done = habits.filter((habit) => isMarked(marks, habit.id, day)).length;
+  const done = habits.filter((habit) => isFulfilled(habit, marks, day)).length;
   const pending = habits.filter((habit) => isPending(habit, marks, day, firstWeekday));
   return { done, total: done + pending.length, pending };
 }

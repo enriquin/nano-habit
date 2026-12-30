@@ -12,12 +12,14 @@ import type { Day, Weekday } from '../domain/day';
  *    hecho es constante, así que esa resta identifica la serie.
  * 3. La racha actual es la serie que llega hasta el último hueco.
  *
+ * Un día recuperado cuenta como hecho, aunque la marca esté en otro, salvo que ese otro haya pasado a tocar.
+ *
  * La definición de referencia está en `domain/streaks`.
  */
 export const streaksQuery = (today: Day, firstWeekday: Weekday) => sql`
   WITH RECURSIVE
   bounds AS (
-    SELECT habit_id, min(day) AS first_day FROM entry WHERE day <= ${today} GROUP BY habit_id
+    SELECT habit_id, min(coalesce(covers, day)) AS first_day FROM entry WHERE day <= ${today} GROUP BY habit_id
   ),
   calendar(day) AS (
     SELECT min(first_day) FROM bounds HAVING min(first_day) IS NOT NULL
@@ -34,14 +36,21 @@ export const streaksQuery = (today: Day, firstWeekday: Weekday) => sql`
     SELECT h.id AS habit_id, json_extract(p.value, '$.from') AS first_day, json_extract(p.value, '$.to') AS end_day
     FROM habit h, json_each(h.pauses) p
   ),
+  recovered AS (
+    SELECT DISTINCT e.habit_id, e.covers AS day
+    FROM entry e JOIN habit h ON h.id = e.habit_id
+    WHERE e.covers IS NOT NULL AND e.day <= ${today}
+      AND h.schedule_type = 'days' AND instr(h.schedule_days, strftime('%w', e.day)) = 0
+  ),
   slots AS (
-    SELECT h.id AS habit_id, c.day AS slot, e.day IS NOT NULL AS done
+    SELECT h.id AS habit_id, c.day AS slot, coalesce(e.day, r.day) IS NOT NULL AS done
     FROM habit h
     JOIN bounds b ON b.habit_id = h.id
     JOIN calendar c ON c.day >= b.first_day
     LEFT JOIN entry e ON e.habit_id = h.id AND e.day = c.day
+    LEFT JOIN recovered r ON r.habit_id = h.id AND r.day = c.day
     WHERE (h.schedule_type = 'daily' OR (h.schedule_type = 'days' AND instr(h.schedule_days, strftime('%w', c.day)) > 0))
-      AND (e.day IS NOT NULL OR (c.day < ${today} AND NOT EXISTS (
+      AND (coalesce(e.day, r.day) IS NOT NULL OR (c.day < ${today} AND NOT EXISTS (
         SELECT 1 FROM pause x WHERE x.habit_id = h.id AND c.day >= x.first_day AND c.day < x.end_day
       )))
     UNION ALL

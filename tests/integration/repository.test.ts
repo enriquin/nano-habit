@@ -186,3 +186,27 @@ it('persiste al cerrar y volver a abrir, sin repetir migraciones', async () => {
     rmSync(directory, { recursive: true });
   }
 });
+
+it('exportar e importar conserva los días recuperados', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft({ scheduleType: 'days', scheduleDays: [1, 2, 4] }), '2026-12-21');
+  repository.toggleMark(id, '2026-12-23', '2026-12-22');
+  const copy = repository.exportData();
+  repository.toggleMark(id, '2026-12-23');
+  expect(repository.marks().covered.size).toBe(0);
+  repository.importData(copy);
+  expect(repository.marks().covered.get(id)).toEqual(new Map([['2026-12-22', '2026-12-23']]));
+  expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 1, best: 1 });
+});
+
+it('una recuperación no cuenta dos veces si el día de la marca pasa a tocar', async () => {
+  const { repository } = await openTestRepository();
+  const id = repository.createHabit(draft({ scheduleType: 'days', scheduleDays: [1, 2, 4] }), '2026-12-21');
+  repository.toggleMark(id, '2026-12-21');
+  repository.toggleMark(id, '2026-12-23', '2026-12-22');
+  expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 2, best: 2 });
+  repository.updateHabit(id, draft({ scheduleType: 'days', scheduleDays: [1, 2, 3, 4] }));
+  expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 1, best: 1 });
+  repository.updateHabit(id, draft());
+  expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 1, best: 1 });
+});

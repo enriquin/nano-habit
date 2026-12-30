@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import type { Day, Weekday } from '@/domain/day';
+import { weekdayNames, weekdayOf, type Day, type Weekday } from '@/domain/day';
 import type { Group, Slot } from '@/domain/groups';
-import { isMarked, type Habit, type Marks } from '@/domain/habit';
+import type { Habit, Marks } from '@/domain/habit';
 
-import { dayStatus } from './dayStatus';
+import { dayStatus, type DayStatus } from './dayStatus';
 import { groupStatus, type GroupStatus } from './groupStatus';
 import { Icon } from './Icon';
 import { MarkFill } from './MarkFill';
@@ -38,9 +38,7 @@ export function HabitGrid({ slots, marks, day, today, firstWeekday, onToggle, on
               <HabitTile
                 key={keyOf(slot)}
                 habit={slot.habit}
-                day={day}
-                today={today}
-                marked={isMarked(marks, slot.habit.id, day)}
+                status={dayStatus(slot.habit, day, today, marks, firstWeekday)}
                 onToggle={() => onToggle(slot.habit)}
                 onEdit={() => onEdit(slot.habit)}
               />
@@ -66,11 +64,11 @@ export function HabitGrid({ slots, marks, day, today, firstWeekday, onToggle, on
 
 const keyOf = (slot: Slot) => (slot.kind === 'habit' ? `habit-${slot.habit.id}` : `group-${slot.group.id}`);
 
-type TileProps = { habit: Habit; day: Day; today: Day; marked: boolean; onToggle: () => void; onEdit: () => void };
+type TileProps = { habit: Habit; status: DayStatus; onToggle: () => void; onEdit: () => void };
 
-function HabitTile({ habit, day, today, marked, onToggle, onEdit }: TileProps) {
+function HabitTile({ habit, status, onToggle, onEdit }: TileProps) {
   const { colors, scheme } = useTheme();
-  const { excused, disabled, label } = dayStatus(habit, day, today, marked);
+  const { marked, excused, recovered, recovers, disabled, label } = status;
   const ink = inkFor(habit.color, scheme);
   return (
     // No usa `disabled`: aunque ese día no se pueda marcar, la pulsación larga tiene que abrir el hábito.
@@ -89,12 +87,18 @@ function HabitTile({ habit, day, today, marked, onToggle, onEdit }: TileProps) {
           styles.box,
           disabled && !marked && { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
           excused && !disabled && !marked && { borderWidth: 1, borderColor: colors.border },
+          (recovered || recovers !== null) && { borderWidth: 1.5, borderStyle: 'solid', borderColor: ink },
         ]}>
-        {!disabled && !marked && <View style={[styles.tint, { backgroundColor: ink }]} />}
+        {!disabled && !marked && !recovers && <View style={[styles.tint, { backgroundColor: ink }]} />}
         <MarkFill color={habit.color} marked={marked} />
-        <View style={!marked && !disabled && dimmed[scheme]}>
-          <Icon name={habit.icon} size={50} strokeWidth={1.7} color={marked ? colors.onAccent : disabled ? colors.textDisabled : ink} />
+        <View style={!marked && !disabled && !recovers && !recovered && dimmed[scheme]}>
+          <Icon name={habit.icon} size={recovers || recovered ? 42 : 50} strokeWidth={1.7} color={marked ? colors.onAccent : disabled ? colors.textDisabled : ink} />
         </View>
+        {(recovers || recovered) && (
+          <Text variant="label" maxFontSizeMultiplier={1.2} numberOfLines={2} style={[styles.recovery, { color: ink }]}>
+            {recovers ? `Recuperar ${weekdayNames[weekdayOf(recovers)]}` : 'Recuperado'}
+          </Text>
+        )}
       </View>
       <TileName name={habit.name} dimmed={disabled && !marked} />
     </Pressable>
@@ -182,6 +186,7 @@ const styles = StyleSheet.create({
   name: { textAlign: 'center' },
   behind: { position: 'absolute', top: -6, left: 12, right: 12, height: 40, borderRadius: 20, opacity: 0.42 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  recovery: { fontSize: 12, marginTop: 4, paddingHorizontal: 4, textAlign: 'center' },
   countText: { fontSize: 14 },
   bar: { alignSelf: 'stretch', height: 6, borderRadius: 3, marginHorizontal: 14, marginTop: 5, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3 },

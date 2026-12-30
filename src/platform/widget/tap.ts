@@ -1,6 +1,6 @@
 import type { Repository } from '@/data/repository';
 import { isValidDay, toDay } from '@/domain/day';
-import { isMarked } from '@/domain/habit';
+import { isRecovery } from '@/domain/habit';
 import { dayStatus } from '@/ui/dayStatus';
 
 import { refreshReminders } from '../reminderSync';
@@ -24,8 +24,9 @@ export async function handleMark(repository: Repository, data: Record<string, un
   const today = toDay(new Date());
   const habit = tap && repository.activeHabits().find(({ id }) => id === tap.habitId);
   if (habit && tap.day === today) {
-    const marked = isMarked(repository.marks(), habit.id, today);
-    if (marked !== tap.marked && !dayStatus(habit, today, today, marked).disabled) {
+    const marks = repository.marks();
+    const { marked, disabled, recovers } = dayStatus(habit, today, today, marks, repository.settings().firstWeekday);
+    if (marked !== tap.marked && !disabled && !recovers && !isRecovery(habit, marks, today)) {
       repository.toggleMark(habit.id, today);
       // Sin la app abierta nadie más lo hace: la copia del sistema se quedaría sin la marca.
       repository.checkpoint();

@@ -11,9 +11,9 @@ const data: BackupData = {
     habit({ id: 7, name: 'Correr', groupId: 3, scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20', pauses: [{ from: '2026-12-03', to: '2026-12-10' }] }),
   ],
   entries: [
-    { habitId: 7, day: '2026-12-02', value: 1, note: null },
-    { habitId: 1, day: '2026-12-02', value: 1.5, note: 'línea 1\nlínea 2' },
-    { habitId: 1, day: '2026-12-01', value: 1, note: null },
+    { habitId: 7, day: '2026-12-02', value: 1, note: null, covers: '2026-11-30' },
+    { habitId: 1, day: '2026-12-02', value: 1.5, note: 'línea 1\nlínea 2', covers: null },
+    { habitId: 1, day: '2026-12-01', value: 1, note: null, covers: null },
   ],
   settings: { ...defaultSettings, theme: 'dark' },
 };
@@ -96,6 +96,18 @@ it('lee las copias de la 1.0.0, sin grupos', () => {
   });
 });
 
+it('lee las copias de la 1.2.0, sin días recuperados', () => {
+  const raw = JSON.parse(toJson(data, now));
+  for (const item of raw.entries) delete item.covers;
+  expect(parseBackup(JSON.stringify(raw))).toEqual({ ...data, entries: data.entries.map((item) => ({ ...item, covers: null })) });
+});
+
+it.each(['2026-02-30', '2026-12-02', '2026-12-05', 7])('si el día recuperado no vale (%s), conserva la marca', (covers) => {
+  const raw = JSON.parse(toJson(data, now));
+  raw.entries[0].covers = covers;
+  expect(parseBackup(JSON.stringify(raw)).entries[0]).toEqual({ ...data.entries[0], covers: null });
+});
+
 it('un hábito cuyo grupo no está en la copia queda suelto', () => {
   const raw = JSON.parse(toJson(data, now));
   raw.groups = [];
@@ -117,7 +129,7 @@ it('la 1.0.0 puede leer lo que exporta esta versión, con todos los hábitos y m
   const { habits, entries } = parseWith100(JSON.stringify(raw));
   expect({ habits, entries }).toEqual({
     habits: data.habits.map(({ groupId: _, ...item }) => item),
-    entries: data.entries,
+    entries: data.entries.map(({ covers: _, ...item }) => item),
   });
 });
 
