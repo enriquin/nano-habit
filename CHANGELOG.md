@@ -6,6 +6,7 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 ## Sin publicar
 
 - En Estadísticas, los hábitos de un grupo salen juntos y enmarcados con su color, tanto en Resumen como en Grid. En Resumen se ve también el cumplimiento del grupo.
+- En Estadísticas, los hábitos salen siempre en el mismo orden que en Hoy, y ya no cambian de sitio al cambiar de periodo.
 
 ## 1.2.0
 

@@ -82,12 +82,8 @@ export default function StatsScreen() {
   const overall = overallStreak(habits, marks, today, firstWeekday);
   const results = new Map(habits.map((habit) => [habit.id, compliance(habit, marks, today, firstWeekday, weeks)]));
   const resultOf = (...members: Habit[]) => sumCompliance(members.map(({ id }) => results.get(id)!));
-  const byRate = (a: Compliance, b: Compliance) => (rate(b) ?? -1) - (rate(a) ?? -1);
-  // De mayor a menor: cada grupo ocupa el sitio que le da su conjunto, y dentro van igual.
-  const active = habits.filter(({ archivedAt }) => archivedAt === null).sort((a, b) => byRate(resultOf(a), resultOf(b)));
-  const slots = slotsOf(active, groups)
-    .map((slot) => ({ slot, result: slot.kind === 'group' ? resultOf(...slot.habits) : resultOf(slot.habit) }))
-    .sort((a, b) => byRate(a.result, b.result));
+  // En el orden de Hoy, y no por cumplimiento: así nada cambia de sitio al cambiar de periodo.
+  const slots = slotsOf(habits.filter(({ archivedAt }) => archivedAt === null), groups);
   const line = (habit: Habit) => (
     <HabitLine key={habit.id} habit={habit} result={resultOf(habit)} streak={streaks.get(habit.id) ?? NO_STREAK} />
   );
@@ -147,17 +143,18 @@ export default function StatsScreen() {
           <Text variant="strong" accessibilityRole="header">
             Por hábito
           </Text>
-          {slots.map(({ slot, result }) => {
+          {slots.map((slot) => {
             if (slot.kind === 'habit') return line(slot.habit);
             const { id, name, icon, color } = slot.group;
+            const share = percent(rate(resultOf(...slot.habits)));
             return (
               <View key={`group-${id}`} style={[styles.group, { borderColor: frameFor(color, scheme) }]}>
-                <View accessible accessibilityLabel={`${name}, grupo: ${percent(rate(result))}`} style={styles.groupHeader}>
+                <View accessible accessibilityLabel={`${name}, grupo: ${share}`} style={styles.groupHeader}>
                   <Icon name={icon} size={18} color={inkFor(color, scheme)} />
                   <Text variant="strong" numberOfLines={1} style={styles.groupName}>
                     {name}
                   </Text>
-                  <Text variant="strong">{percent(rate(result))}</Text>
+                  <Text variant="strong">{share}</Text>
                 </View>
                 {slot.habits.map(line)}
               </View>

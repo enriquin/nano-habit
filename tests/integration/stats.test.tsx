@@ -51,7 +51,7 @@ it('muestra rachas y porcentajes, y cambia con el periodo', async () => {
   expect(screen.queryByText('Ejercicio')).toBeNull();
 });
 
-it('reúne los hábitos de un grupo, con su cumplimiento conjunto', async () => {
+it('reúne los hábitos de un grupo, con su cumplimiento conjunto y en el orden de Hoy', async () => {
   const { repository } = await openTestRepository();
   const [iron, reading, calcium] = ['Hierro', 'Lectura', 'Calcio'].map((name) => repository.createHabit(draft({ name }), addDays(TODAY, -4)));
   repository.createGroup({ name: 'Medicamentos', icon: 'pill', color: '#6CB8FF' }, [iron, calcium]);
@@ -63,11 +63,17 @@ it('reúne los hábitos de un grupo, con su cumplimiento conjunto', async () => 
   await renderApp(repository, '/stats');
   expect(screen.getByLabelText('Medicamentos, grupo: 63 %')).toBeOnTheScreen();
   const names = () => screen.getAllByText(/^(Lectura|Medicamentos|Calcio|Hierro)$/).map((node) => node.props.children);
-  expect(names()).toEqual(['Lectura', 'Medicamentos', 'Calcio', 'Hierro']);
+  // Aunque Calcio y Lectura se cumplan más, el orden no depende del cumplimiento ni del periodo.
+  const order = ['Medicamentos', 'Hierro', 'Calcio', 'Lectura'];
+  expect(names()).toEqual(order);
+  for (const period of ['Semana', '4 semanas']) {
+    await fireEvent.press(screen.getByRole('radio', { name: period }));
+    expect(names()).toEqual(order);
+  }
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Grid' }));
   expect(screen.getByLabelText('Medicamentos, grupo')).toBeOnTheScreen();
-  expect(names()).toEqual(['Medicamentos', 'Hierro', 'Calcio', 'Lectura']);
+  expect(names()).toEqual(order);
   expect(screen.getByLabelText('miércoles 23: Hierro, Calcio, Lectura')).toBeOnTheScreen();
   expect(screen.getByLabelText('martes 22: Calcio, Lectura')).toBeOnTheScreen();
 });
