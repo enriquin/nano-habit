@@ -67,4 +67,7 @@ export function inkFor(color: string, scheme: ColorScheme): string {
   return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** Borde que enmarca los hábitos de un grupo: su color, más suave que el de los hábitos. */
+export const frameFor = (color: string, scheme: ColorScheme) => `${inkFor(color, scheme)}99`;
+
 export const useTheme = () => useContext(ThemeContext);

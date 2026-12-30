@@ -80,8 +80,8 @@ Setting (key, value)
 - **Frecuencia**: `schedule_type` admite `daily`, `days` (días concretos, en `schedule_days`),
   `weekly` y `monthly` (un mínimo de veces por semana o por mes, en `times_per_period`). Siempre se
   registra igual, marcando el día; la periodicidad solo cambia cómo se calcula.
-- **Grupos**: solo cambian cómo se presentan los hábitos en Hoy. Rachas, contadores, estadísticas y avisos siguen
-  siendo de cada hábito. El grupo va donde su primer hábito, así que no guarda un orden propio.
+- **Grupos**: solo cambian cómo se presentan los hábitos en Hoy y en Estadísticas, donde van enmarcados y con su
+  cumplimiento conjunto. Rachas, contadores y avisos siguen siendo de cada hábito. El grupo va donde su primer hábito, así que no guarda un orden propio.
 - **Estadísticas en SQL**: las rachas son un problema de *gaps and islands* y se resuelven con
   window functions (`ROW_NUMBER`), que SQLite soporta. `domain/streaks` contiene la definición de
   referencia y un test comprueba con datos aleatorios que el SQL da lo mismo.

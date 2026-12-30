@@ -3,16 +3,19 @@ import { StyleSheet, View } from 'react-native';
 
 import { useQuery } from '@/data/hooks';
 import { weekdayNames } from '@/domain/day';
-import { bestWeekday, compliance, heatmap, monthRange, rate, sumCompliance } from '@/domain/stats';
-import { NO_STREAK, overallStreak, streakUnit } from '@/domain/streaks';
+import { slotsOf } from '@/domain/groups';
+import type { Habit } from '@/domain/habit';
+import { bestWeekday, compliance, heatmap, monthRange, rate, sumCompliance, type Compliance } from '@/domain/stats';
+import { NO_STREAK, overallStreak, streakUnit, type Streak } from '@/domain/streaks';
 import { Card } from '@/ui/Card';
 import { Heatmap } from '@/ui/Heatmap';
 import { HistoryGrid } from '@/ui/HistoryGrid';
+import { Icon } from '@/ui/Icon';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
+import { frameFor, inkFor, useTheme } from '@/ui/theme';
 import { useLargeText } from '@/ui/useLargeText';
 import { useToday } from '@/ui/useToday';
 
@@ -36,12 +39,13 @@ const percent = (value: number | null) => (value === null ? '—' : `${Math.roun
 const days = (count: number) => `${count} ${count === 1 ? 'día' : 'días'}`;
 
 export default function StatsScreen() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const today = useToday();
   const [view, setView] = useState<StatsView>('summary');
   const [weeks, setWeeks] = useState(HEATMAP_WEEKS);
-  const { habits, marks, streaks, firstWeekday } = useQuery((r) => ({
+  const { habits, groups, marks, streaks, firstWeekday } = useQuery((r) => ({
     habits: r.allHabits(),
+    groups: r.groups(),
     marks: r.marks(),
     streaks: r.streaks(today),
     firstWeekday: r.settings().firstWeekday,
@@ -70,16 +74,23 @@ export default function StatsScreen() {
     return (
       <Screen>
         {header}
-        <HistoryGrid habits={habits.filter(({ archivedAt }) => archivedAt === null)} marks={marks} today={today} />
+        <HistoryGrid habits={habits.filter(({ archivedAt }) => archivedAt === null)} groups={groups} marks={marks} today={today} />
       </Screen>
     );
   }
 
   const overall = overallStreak(habits, marks, today, firstWeekday);
-  const byHabit = habits.map((habit) => ({ habit, result: compliance(habit, marks, today, firstWeekday, weeks) }));
-  const active = byHabit
-    .filter(({ habit }) => habit.archivedAt === null)
-    .sort((a, b) => (rate(b.result) ?? -1) - (rate(a.result) ?? -1));
+  const results = new Map(habits.map((habit) => [habit.id, compliance(habit, marks, today, firstWeekday, weeks)]));
+  const resultOf = (...members: Habit[]) => sumCompliance(members.map(({ id }) => results.get(id)!));
+  const byRate = (a: Compliance, b: Compliance) => (rate(b) ?? -1) - (rate(a) ?? -1);
+  // De mayor a menor: cada grupo ocupa el sitio que le da su conjunto, y dentro van igual.
+  const active = habits.filter(({ archivedAt }) => archivedAt === null).sort((a, b) => byRate(resultOf(a), resultOf(b)));
+  const slots = slotsOf(active, groups)
+    .map((slot) => ({ slot, result: slot.kind === 'group' ? resultOf(...slot.habits) : resultOf(slot.habit) }))
+    .sort((a, b) => byRate(a.result, b.result));
+  const line = (habit: Habit) => (
+    <HabitLine key={habit.id} habit={habit} result={resultOf(habit)} streak={streaks.get(habit.id) ?? NO_STREAK} />
+  );
   const cells = heatmap(habits, marks, today, firstWeekday, HEATMAP_WEEKS);
   const activeDayCount = cells.filter(({ level }) => level).length;
   const best = bestWeekday(habits, marks, today, firstWeekday, HEATMAP_WEEKS);
@@ -128,34 +139,50 @@ export default function StatsScreen() {
       {/* El periodo solo afecta a lo que va debajo: las rachas y el mapa son siempre los mismos. */}
       <Segmented label="Periodo del cumplimiento" options={periods} value={weeks} onChange={setWeeks} />
       <View style={styles.row}>
-        <Figure label="Cumplimiento" value={percent(rate(sumCompliance(byHabit.map(({ result }) => result))))} />
+        <Figure label="Cumplimiento" value={percent(rate(resultOf(...habits)))} />
       </View>
 
-      {active.length > 0 && (
+      {slots.length > 0 && (
         <Card style={styles.habits}>
           <Text variant="strong" accessibilityRole="header">
             Por hábito
           </Text>
-          {active.map(({ habit, result }) => {
-            const { current, best: longest } = streaks.get(habit.id) ?? NO_STREAK;
+          {slots.map(({ slot, result }) => {
+            if (slot.kind === 'habit') return line(slot.habit);
+            const { id, name, icon, color } = slot.group;
             return (
-              <View key={habit.id} accessible style={styles.habit}>
-                <View style={styles.between}>
-                  <Text numberOfLines={1} style={styles.name}>
-                    {habit.name}
+              <View key={`group-${id}`} style={[styles.group, { borderColor: frameFor(color, scheme) }]}>
+                <View accessible accessibilityLabel={`${name}, grupo: ${percent(rate(result))}`} style={styles.groupHeader}>
+                  <Icon name={icon} size={18} color={inkFor(color, scheme)} />
+                  <Text variant="strong" numberOfLines={1} style={styles.groupName}>
+                    {name}
                   </Text>
                   <Text variant="strong">{percent(rate(result))}</Text>
                 </View>
-                <ProgressBar value={rate(result) ?? 0} color={habit.color} />
-                <Text variant="caption" color="textMuted">
-                  Racha {current} · mejor {longest} {streakUnit(longest, habit.scheduleType)}
-                </Text>
+                {slot.habits.map(line)}
               </View>
             );
           })}
         </Card>
       )}
     </Screen>
+  );
+}
+
+function HabitLine({ habit, result, streak }: { habit: Habit; result: Compliance; streak: Streak }) {
+  return (
+    <View accessible style={styles.habit}>
+      <View style={styles.between}>
+        <Text numberOfLines={1} style={styles.name}>
+          {habit.name}
+        </Text>
+        <Text variant="strong">{percent(rate(result))}</Text>
+      </View>
+      <ProgressBar value={rate(result) ?? 0} color={habit.color} />
+      <Text variant="caption" color="textMuted">
+        Racha {streak.current} · mejor {streak.best} {streakUnit(streak.best, habit.scheduleType)}
+      </Text>
+    </View>
   );
 }
 
@@ -188,4 +215,8 @@ const styles = StyleSheet.create({
   habits: { gap: 14 },
   habit: { gap: 6 },
   name: { flex: 1, fontSize: 14 },
+  // Sale un poco del margen de la tarjeta para que las barras no se acorten.
+  group: { marginHorizontal: -8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 12, borderWidth: 1.5, borderRadius: 14 },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  groupName: { flex: 1 },
 });

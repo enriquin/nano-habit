@@ -51,6 +51,27 @@ it('muestra rachas y porcentajes, y cambia con el periodo', async () => {
   expect(screen.queryByText('Ejercicio')).toBeNull();
 });
 
+it('reúne los hábitos de un grupo, con su cumplimiento conjunto', async () => {
+  const { repository } = await openTestRepository();
+  const [iron, reading, calcium] = ['Hierro', 'Lectura', 'Calcio'].map((name) => repository.createHabit(draft({ name }), addDays(TODAY, -4)));
+  repository.createGroup({ name: 'Medicamentos', icon: 'pill', color: '#6CB8FF' }, [iron, calcium]);
+  // De 4 días hasta ayer: Calcio 4, Lectura 3 y Hierro 1. El grupo, 5 de 8.
+  for (const back of [4, 3, 2, 1]) repository.toggleMark(calcium, addDays(TODAY, -back));
+  for (const back of [3, 2, 1]) repository.toggleMark(reading, addDays(TODAY, -back));
+  repository.toggleMark(iron, addDays(TODAY, -1));
+
+  await renderApp(repository, '/stats');
+  expect(screen.getByLabelText('Medicamentos, grupo: 63 %')).toBeOnTheScreen();
+  const names = () => screen.getAllByText(/^(Lectura|Medicamentos|Calcio|Hierro)$/).map((node) => node.props.children);
+  expect(names()).toEqual(['Lectura', 'Medicamentos', 'Calcio', 'Hierro']);
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Grid' }));
+  expect(screen.getByLabelText('Medicamentos, grupo')).toBeOnTheScreen();
+  expect(names()).toEqual(['Medicamentos', 'Hierro', 'Calcio', 'Lectura']);
+  expect(screen.getByLabelText('miércoles 23: Hierro, Calcio, Lectura')).toBeOnTheScreen();
+  expect(screen.getByLabelText('martes 22: Calcio, Lectura')).toBeOnTheScreen();
+});
+
 it('sin hábitos explica qué aparecerá', async () => {
   const { repository } = await openTestRepository();
   await renderApp(repository, '/stats');

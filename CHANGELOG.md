@@ -5,6 +5,8 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 
 ## Sin publicar
 
+- En Estadísticas, los hábitos de un grupo salen juntos y enmarcados con su color, tanto en Resumen como en Grid. En Resumen se ve también el cumplimiento del grupo.
+
 ## 1.2.0
 
 - En Android, widget para la pantalla de inicio: muestra el progreso de hoy y la lista de hábitos, y se marcan con un toque sin abrir la app. Se puede cambiar de tamaño y sigue el tema elegido en Ajustes.
