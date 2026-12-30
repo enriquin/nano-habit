@@ -55,6 +55,13 @@ Para iOS y Android, sin cuentas y sin servidor.
 
 <sub>Capturas de la vista web de desarrollo, con datos de ejemplo.</sub>
 
+## 🗺️ Roadmap
+
+Lo próximo que queremos añadir, sin fechas cerradas:
+
+- **IA local, en el propio dispositivo**, para crear hábitos y hacer resúmenes.
+- **Copiar hábitos**, por ejemplo para un medicamento que se toma tres veces al día.
+
 ## 🚀 Empezar
 
 Necesitas Node 22.13 o posterior.
