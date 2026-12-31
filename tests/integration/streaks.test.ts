@@ -38,6 +38,9 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed))('las rachas en SQL coinci
     repository.restoreHabit(id, addDays(START, from + 1 + Math.floor(next() * 50)));
   }
 
+  // Algunos terminan a mitad, y siguen teniendo alguna marca suelta después.
+  for (const id of ids.filter((_, i) => i % 3 === seed % 3)) repository.extendHabit(id, addDays(START, 60 + Math.floor(next() * 60)), START);
+
   const density = 0.5 + next() * 0.45;
   let recovered = 0;
   // Cruza el cambio de hora de octubre y el fin de año.

@@ -205,8 +205,8 @@ it('una recuperación no cuenta dos veces si el día de la marca pasa a tocar', 
   repository.toggleMark(id, '2026-12-21');
   repository.toggleMark(id, '2026-12-23', '2026-12-22');
   expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 2, best: 2 });
-  repository.updateHabit(id, draft({ scheduleType: 'days', scheduleDays: [1, 2, 3, 4] }));
+  repository.updateHabit(id, draft({ scheduleType: 'days', scheduleDays: [1, 2, 3, 4] }), TODAY);
   expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 1, best: 1 });
-  repository.updateHabit(id, draft());
+  repository.updateHabit(id, draft(), TODAY);
   expect(repository.streaks('2026-12-23').get(id)).toEqual({ current: 1, best: 1 });
 });

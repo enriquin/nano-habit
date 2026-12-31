@@ -28,4 +28,5 @@ export const emptyDraft: HabitDraft = {
   scheduleDays: [1, 3, 5],
   timesPerPeriod: 1,
   reminderTime: null,
+  endsOn: null,
 };

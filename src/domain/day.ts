@@ -93,6 +93,15 @@ export const monthName = (day: Day) => monthNames[Number(day.slice(5, 7)) - 1];
 
 export const shortMonth = (day: Day): string => monthName(day).slice(0, 3);
 
+/** '30 jun' */
+export const shortDate = (day: Day): string => `${dayOfMonth(day)} ${shortMonth(day)}`;
+
+/** ' de 2027', o nada si es el mismo año que `reference`. */
+export const describeYear = (day: Day, reference: Day): string => (day.slice(0, 4) === reference.slice(0, 4) ? '' : ` de ${day.slice(0, 4)}`);
+
+/** '30 jun 2027' */
+export const formatDate = (day: Day): string => `${shortDate(day)} ${day.slice(0, 4)}`;
+
 const capitalize = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}`;
 
 /** 'Diciembre de 2026' */
@@ -101,6 +110,9 @@ export const formatMonth = (day: Day): string => `${capitalize(monthName(day))} 
 /** 'jue 24 dic' */
 export const formatShortDay = (day: Day): string =>
   `${weekdayNames[weekdayOf(day)].slice(0, 3)} ${dayOfMonth(day)} ${shortMonth(day)}`;
+
+/** 'jueves 24 de diciembre', dentro de una frase */
+export const spellDay = (day: Day): string => `${weekdayNames[weekdayOf(day)]} ${dayOfMonth(day)} de ${monthName(day)}`;
 
 /** 'Jueves, 24 de diciembre' */
 export function formatLongDay(day: Day): string {

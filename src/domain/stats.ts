@@ -1,5 +1,5 @@
 import { addDays, monthOf, shortMonth, startOfMonth, startOfWeek, weekOf, weekdayNames, weekdayOf, type Day, type Weekday } from './day';
-import { activeDays, countIn, daysOf, isFulfilled, isMarked, isPeriodic, isScheduled, periodOf, recoverableOn, startOf, type Habit, type Marks, type PeriodType } from './habit';
+import { activeDays, countIn, daysOf, hasEnded, isFulfilled, isMarked, isPeriodic, isScheduled, periodOf, recoverableOn, startOf, type Habit, type Marks, type PeriodType } from './habit';
 import { describeStreak, periodsBetween, periodTarget, streakUnit, type Streak } from './streaks';
 
 export type Compliance = { done: number; expected: number };
@@ -80,9 +80,10 @@ function recentPeriods(habit: Habit, type: PeriodType, marks: Marks, today: Day,
   return total;
 }
 
-/** 'hoy', o 'el viernes' si hoy no toca. */
-function nextTurn(habit: Habit, today: Day): string {
+/** 'hoy', o 'el viernes' si hoy no toca; `null` si termina antes de que vuelva a tocar. */
+function nextTurn(habit: Habit, today: Day): string | null {
   const next = Array.from({ length: 7 }, (_, i) => addDays(today, i)).find((day) => isScheduled(habit, day));
+  if (next !== undefined && hasEnded(habit, next)) return null;
   return next === undefined || next === today ? 'hoy' : `el ${weekdayNames[weekdayOf(next)]}`;
 }
 
@@ -100,7 +101,9 @@ export function describeHabitStreak(habit: Habit, marks: Marks, streak: Streak, 
   const { done, expected } = isPeriodic(type) ? recentPeriods(habit, type, marks, today, firstWeekday) : recentDays(habit, marks, today);
   // Un cero desanima, y un pleno contradice que la racha esté rota.
   const recent = done === 0 || done === expected ? text : `Has cumplido ${done} de ${expected} ${streakUnit(expected, type)}`;
-  return isPeriodic(type) ? recent : `${recent}. ${recovery ?? `Retómalo ${nextTurn(habit, today)}`}`;
+  const next = nextTurn(habit, today);
+  const invitation = recovery ?? (next && `Retómalo ${next}`);
+  return isPeriodic(type) || !invitation ? recent : `${recent}. ${invitation}`;
 }
 
 export type HeatLevel = 0 | 1 | 2 | 3;

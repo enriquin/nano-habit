@@ -1,9 +1,9 @@
 import { and, asc, eq, max, sql } from 'drizzle-orm';
 
 import type { BackupData } from '../domain/backup';
-import type { Day } from '../domain/day';
+import { addDays, type Day } from '../domain/day';
 import { dissolve, flatten, layoutOf, setMembers, type Group, type GroupDraft, type Layout } from '../domain/groups';
-import { indexMarks, type Habit, type HabitDraft, type Marks } from '../domain/habit';
+import { hasEnded, indexMarks, withEnd, type Habit, type HabitDraft, type Marks } from '../domain/habit';
 import { parseSettings, type Settings } from '../domain/settings';
 import type { Streak } from '../domain/streaks';
 
@@ -60,33 +60,50 @@ export class Repository {
     return this.allHabits().find((habit) => habit.id === id);
   }
 
-  createHabit(draft: HabitDraft, today: Day): number {
+  /** `start` es su primer día: hoy o uno por llegar. */
+  createHabit(draft: HabitDraft, start: Day): number {
     const last = this.db.select({ value: max(habits.sortOrder) }).from(habits).get();
     const { id } = this.db
       .insert(habits)
-      .values({ ...draft, name: draft.name.trim(), sortOrder: (last?.value ?? 0) + 1, createdAt: today })
+      .values({ ...draft, name: draft.name.trim(), sortOrder: (last?.value ?? 0) + 1, createdAt: start })
       .returning({ id: habits.id })
       .get();
     this.changed();
     return id;
   }
 
-  updateHabit(id: number, draft: HabitDraft) {
-    this.db.update(habits).set({ ...draft, name: draft.name.trim() }).where(eq(habits.id, id)).run();
+  /** Con `start` cambia también su primer día. */
+  updateHabit(id: number, draft: HabitDraft, today: Day, start?: Day) {
+    const habit = this.habit(id);
+    if (!habit) return;
+    const changes = { ...draft, name: draft.name.trim(), ...withEnd(habit, draft.endsOn, today), ...(start && { createdAt: start }) };
+    this.db.update(habits).set(changes).where(eq(habits.id, id)).run();
     this.changed();
   }
 
+  /** Lo alarga hasta `endsOn`, o sin fecha de fin. */
+  extendHabit(id: number, endsOn: Day | null, today: Day) {
+    const habit = this.habit(id);
+    if (!habit) return;
+    this.db.update(habits).set(withEnd(habit, endsOn, today)).where(eq(habits.id, id)).run();
+    this.changed();
+  }
+
+  /** Si ya había terminado, consta desde entonces: así, al restaurarlo, esos días no son fallos. */
   archiveHabit(id: number, today: Day) {
-    this.db.update(habits).set({ archivedAt: today }).where(eq(habits.id, id)).run();
+    const habit = this.habit(id);
+    if (!habit) return;
+    const archivedAt = habit.endsOn !== null && hasEnded(habit, today) ? addDays(habit.endsOn, 1) : today;
+    this.db.update(habits).set({ archivedAt }).where(eq(habits.id, id)).run();
     this.changed();
   }
 
-  /** Vuelve a la lista. Lo que pasó archivado queda como pausa, para que no cuente como fallos. */
+  /** Vuelve a la lista. Lo que pasó archivado queda como pausa, para que no cuente como fallos, y un fin ya pasado se quita. */
   restoreHabit(id: number, today: Day) {
     const habit = this.habit(id);
     if (!habit?.archivedAt) return;
     const { archivedAt: from, pauses } = habit;
-    const changes = { archivedAt: null, pauses: today > from ? [...pauses, { from, to: today }] : pauses };
+    const changes = { archivedAt: null, endsOn: hasEnded(habit, today) ? null : habit.endsOn, pauses: today > from ? [...pauses, { from, to: today }] : pauses };
     const layout = this.layout();
     const group = layout.find((item) => item.kind === 'group' && item.id === habit.groupId);
     this.db.transaction((tx) => {

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
 import { describeDay, firstEditableDay, formatShortDay, isValidDay, weekdayNames, weekdayOf, type Day } from '@/domain/day';
-import { describeSchedule, isMarked, progressOn, type Habit } from '@/domain/habit';
+import { describeSchedule, isMarked, isUpcoming, progressOn, type Habit } from '@/domain/habit';
 import { markFeedback } from '@/platform/haptics';
 
 import { Button } from './Button';
@@ -35,7 +35,7 @@ export function GroupPanel({ groupId: id, day: requested, focused = true, onClos
   const { colors } = useTheme();
   const { group, habits, marks, firstWeekday } = useQuery((r) => ({
     group: r.groups().find((item) => item.id === id),
-    habits: r.activeHabits().filter(({ groupId }) => groupId === id),
+    habits: r.activeHabits().filter((habit) => habit.groupId === id && !isUpcoming(habit, r.marks(), today)),
     marks: r.marks(),
     firstWeekday: r.settings().firstWeekday,
   }));

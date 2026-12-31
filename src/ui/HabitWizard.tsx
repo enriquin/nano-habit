@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { orderedWeekdays, weekdayLetters, weekdayNames, type Weekday } from '@/domain/day';
+import { formatDate, orderedWeekdays, spellDay, weekdayLetters, weekdayNames, type Day, type Weekday } from '@/domain/day';
 import {
+  describeDuration,
   describeSchedule,
   isPeriodic,
   isValidName,
@@ -15,11 +16,13 @@ import {
 
 import { Button } from './Button';
 import { Card } from './Card';
+import { DateSheet } from './DateSheet';
+import { describeEnd } from './EndedHabit';
 import { suggestions } from './habitOptions';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ColorPicker, IconPicker, NameInput } from './IdentityFields';
-import { SwitchRow } from './SettingsList';
+import { Row, Section, SwitchRow } from './SettingsList';
 import { StepButton } from './StepButton';
 import { Text } from './Text';
 import { useTheme } from './theme';
@@ -30,19 +33,31 @@ type Props = {
   heading: string;
   submitLabel: string;
   initial: HabitDraft;
+  /** Primer día del hábito, si no es hoy. */
+  initialStart?: Day | null;
+  /** Ya ha empezado: su primer día no se puede cambiar. */
+  started?: boolean;
+  today: Day;
   firstWeekday: Weekday;
-  onSubmit: (draft: HabitDraft) => void;
+  /** `start` es `null` si empieza hoy. */
+  onSubmit: (draft: HabitDraft, start: Day | null) => void;
   onCancel: () => void;
   onArchive?: () => void;
 };
 
 type StepProps = { draft: HabitDraft; update: (changes: Partial<HabitDraft>) => void };
 
-export function HabitWizard({ title, heading, submitLabel, initial, firstWeekday, onSubmit, onCancel, onArchive }: Props) {
+export function HabitWizard({
+  title, heading, submitLabel, initial, initialStart = null, started = false, today, firstWeekday, onSubmit, onCancel, onArchive,
+}: Props) {
   const { colors } = useTheme();
   const [step, setStep] = useState<1 | 2>(1);
   const [draft, setDraft] = useState(initial);
+  const [start, setStart] = useState(initialStart);
   const update = (changes: Partial<HabitDraft>) => setDraft((current) => ({ ...current, ...changes }));
+  // El calendario no deja elegir un fin ya pasado, pero puede pasar la medianoche con esto abierto. El de uno que ya
+  // había terminado se puede dejar como estaba.
+  const endPassed = draft.endsOn !== null && draft.endsOn < (start && start > today ? start : today) && !(started && draft.endsOn === initial.endsOn);
 
   // El botón atrás de Android vuelve al primer paso antes de cerrar el wizard.
   useEffect(() => {
@@ -78,7 +93,18 @@ export function HabitWizard({ title, heading, submitLabel, initial, firstWeekday
           {step === 1 ? (
             <IdentityStep heading={heading} draft={draft} update={update} />
           ) : (
-            <ScheduleStep draft={draft} update={update} firstWeekday={firstWeekday} />
+            <>
+              <ScheduleStep draft={draft} update={update} firstWeekday={firstWeekday} />
+              <Duration
+                start={start}
+                endsOn={draft.endsOn}
+                started={started}
+                today={today}
+                firstWeekday={firstWeekday}
+                onChangeStart={setStart}
+                onChangeEnd={(endsOn) => update({ endsOn })}
+              />
+            </>
           )}
           {step === 1 && onArchive && <Button kind="plain" title="Archivar hábito" onPress={onArchive} />}
         </ScrollView>
@@ -87,8 +113,13 @@ export function HabitWizard({ title, heading, submitLabel, initial, firstWeekday
             <Button title="Continuar" disabled={!isValidName(draft.name)} onPress={() => setStep(2)} />
           ) : (
             <>
-              <Summary draft={draft} firstWeekday={firstWeekday} />
-              <Button title={submitLabel} disabled={!isValidSchedule(draft)} onPress={() => onSubmit(draft)} />
+              <Summary draft={draft} duration={describeDuration(started ? null : start, draft.endsOn, today)} firstWeekday={firstWeekday} />
+              {endPassed && (
+                <Text variant="small" color="textMuted">
+                  La fecha de fin ya ha pasado. Elige otra.
+                </Text>
+              )}
+              <Button title={submitLabel} disabled={!isValidSchedule(draft) || endPassed} onPress={() => onSubmit(draft, start)} />
             </>
           )}
         </View>
@@ -252,7 +283,56 @@ function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekda
   );
 }
 
-function Summary({ draft, firstWeekday }: { draft: HabitDraft; firstWeekday: Weekday }) {
+type DurationProps = {
+  start: Day | null;
+  endsOn: Day | null;
+  started: boolean;
+  today: Day;
+  firstWeekday: Weekday;
+  onChangeStart: (day: Day | null) => void;
+  onChangeEnd: (day: Day | null) => void;
+};
+
+/** Primer y último día. Sin tocarlos, empieza hoy y no termina. */
+function Duration({ start, endsOn, started, today, firstWeekday, onChangeStart, onChangeEnd }: DurationProps) {
+  const [editing, setEditing] = useState<'start' | 'end' | null>(null);
+  const close = () => setEditing(null);
+  return (
+    <>
+      <Section title="Duración (opcional)">
+        <Row label={started ? 'Empezó' : 'Empieza'} value={start ? formatDate(start) : 'Hoy'} onPress={started ? undefined : () => setEditing('start')} />
+        <Row label="Termina" value={endsOn ? formatDate(endsOn) : 'Nunca'} onPress={() => setEditing('end')} />
+      </Section>
+      {editing === 'start' && (
+        <DateSheet
+          title="¿Cuándo empieza?"
+          value={start ?? today}
+          min={today}
+          max={endsOn}
+          firstWeekday={firstWeekday}
+          clearLabel="Hoy"
+          describe={(day) => (day === today ? 'Empieza hoy.' : `Hasta el ${spellDay(day)} no saldrá en Hoy ni te avisará.`)}
+          onSave={(day) => onChangeStart(day === today ? null : day)}
+          onClose={close}
+        />
+      )}
+      {editing === 'end' && (
+        <DateSheet
+          title="¿Cuándo termina?"
+          value={endsOn}
+          min={start && start > today ? start : today}
+          firstWeekday={firstWeekday}
+          clearLabel="Sin fecha de fin"
+          describe={describeEnd}
+          onSave={onChangeEnd}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
+
+function Summary({ draft, duration, firstWeekday }: { draft: HabitDraft; duration: string; firstWeekday: Weekday }) {
   const { colors } = useTheme();
   return (
     <Card style={styles.summary}>
@@ -264,7 +344,7 @@ function Summary({ draft, firstWeekday }: { draft: HabitDraft; firstWeekday: Wee
           Resumen
         </Text>
         <Text variant="strong">
-          {draft.name.trim()} · {describeSchedule(draft, firstWeekday)}
+          {[draft.name.trim(), describeSchedule(draft, firstWeekday), duration].filter(Boolean).join(' · ')}
         </Text>
       </View>
     </Card>

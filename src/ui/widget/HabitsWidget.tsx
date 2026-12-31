@@ -27,10 +27,10 @@ function HabitsWidget({ view, size, scheme }: Props) {
     return (
       <FlexWidget
         clickAction="OPEN_APP"
-        accessibilityLabel="Nano Habits. Abre la app para crear tu primer hábito"
+        accessibilityLabel={view.idle ? 'Nano Habits. Hoy no te toca nada' : 'Nano Habits. Abre la app para crear tu primer hábito'}
         style={{ ...root, padding: PADDING, justifyContent: 'center', alignItems: 'center' }}>
-        <Label text="Todavía no tienes hábitos" size={15 * scale} color={colors.text} strong />
-        <Label text="Toca para crear el primero" size={13 * scale} color={colors.textMuted} />
+        <Label text={view.idle ? 'Hoy no te toca nada' : 'Todavía no tienes hábitos'} size={15 * scale} color={colors.text} strong />
+        <Label text={view.idle ? 'Toca para abrir la app' : 'Toca para crear el primero'} size={13 * scale} color={colors.textMuted} />
       </FlexWidget>
     );
   }

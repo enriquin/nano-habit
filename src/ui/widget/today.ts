@@ -6,7 +6,7 @@ import type { ThemePreference } from '@/domain/settings';
 
 import { inkFor } from '../theme';
 
-import { widgetView } from './view';
+import { currentHabits, widgetView } from './view';
 
 /** Días que el widget de iPhone sabe enseñar sin que se abra la app. */
 export const TIMELINE_DAYS = 14;
@@ -43,7 +43,7 @@ export type TodayProps = {
 
 export function todayProps(repository: Repository, day: Day, icons: string): TodayProps {
   const { theme, done, total, streak } = widgetView(repository, day);
-  const habits = repository.activeHabits();
+  const habits = currentHabits(repository, day);
   const marks = repository.marks();
   const { firstWeekday } = repository.settings();
   let pending = 0;
@@ -60,7 +60,7 @@ export function todayProps(repository: Repository, day: Day, icons: string): Tod
   });
   return {
     theme, done, total, streak, icons,
-    state: habits.length === 0 ? 'none' : total === 0 ? 'free' : items.length === 0 ? 'complete' : 'pending',
+    state: repository.activeHabits().length === 0 ? 'none' : total === 0 ? 'free' : items.length === 0 ? 'complete' : 'pending',
     items: items.slice(0, MAX_ITEMS),
     more: pending - Math.min(items.length, MAX_ITEMS),
   };

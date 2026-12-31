@@ -17,10 +17,11 @@ export default function NewHabitScreen() {
       heading="¿Qué hábito quieres crear?"
       submitLabel="Crear hábito"
       initial={emptyDraft}
+      today={today}
       firstWeekday={firstWeekday}
       onCancel={() => router.dismissTo('/')}
-      onSubmit={(draft) => {
-        repository.createHabit(draft, today);
+      onSubmit={(draft, start) => {
+        repository.createHabit(draft, start ?? today);
         router.dismissTo('/');
       }}
     />

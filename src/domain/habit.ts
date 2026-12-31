@@ -1,4 +1,4 @@
-import { addDays, diffDays, isValidTime, monthOf, orderedWeekdays, startOfWeek, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
+import { addDays, diffDays, describeYear, isValidTime, monthOf, orderedWeekdays, shortDate, startOfWeek, weekdayLetters, weekdayNames, weekdayOf, weekOf, type Day, type Weekday } from './day';
 
 export type ScheduleType = 'daily' | 'days' | 'weekly' | 'monthly';
 
@@ -16,6 +16,8 @@ export type HabitDraft = {
   timesPerPeriod: number;
   /** Hora 'HH:MM' de su propio aviso. Con `null` entra en los avisos generales de noche y mañana. */
   reminderTime: string | null;
+  /** Último día que toca, o `null` si no termina. */
+  endsOn: Day | null;
 };
 
 /** Días en que un hábito estuvo archivado: desde `from` hasta la víspera de `to`, cuando se restauró. */
@@ -24,7 +26,7 @@ export type Pause = { from: Day; to: Day };
 export type Habit = HabitDraft & {
   id: number;
   sortOrder: number;
-  /** Días locales, no instantes: así no dependen de la zona horaria. */
+  /** Primer día que toca, que puede estar por llegar. Son días locales, no instantes: así no dependen de la zona horaria. */
   createdAt: Day;
   archivedAt: Day | null;
   pauses: Pause[];
@@ -96,13 +98,31 @@ export function startOf(habit: Habit, marks: Marks): Day {
   return start;
 }
 
-/** ¿Estaba archivado ese día? Solo mira las veces que ya se restauró. */
-export const isPaused = ({ pauses }: Pick<Habit, 'pauses'>, day: Day): boolean =>
-  pauses.some(({ from, to }) => day >= from && day < to);
+/** ¿Ha pasado ya su último día? */
+export const hasEnded = ({ endsOn }: Pick<Habit, 'endsOn'>, day: Day): boolean => endsOn !== null && day > endsOn;
+
+/** ¿Aún no ha llegado su primer día? Si ya tiene marcas es que empezó, y el día ha retrocedido al cambiar de zona horaria. */
+export const isUpcoming = ({ id, createdAt }: Pick<Habit, 'id' | 'createdAt'>, marks: Marks, today: Day): boolean =>
+  createdAt > today && daysOf(marks, id).size === 0;
+
+/** ¿No se exigía ese día, porque estaba archivado o ya había terminado? De lo archivado, solo mira lo que ya se restauró. */
+export const isPaused = (habit: Pick<Habit, 'pauses' | 'endsOn'>, day: Day): boolean =>
+  hasEnded(habit, day) || habit.pauses.some(({ from, to }) => day >= from && day < to);
 
 /**
- * Devuelve un predicado: ¿cuenta ese día para el hábito? Cuentan los días desde que se creó hasta que
- * se archiva. De los anteriores, y de los que pasó archivado antes de restaurarlo, solo cuentan los
+ * Cambia el último día. Si ya había terminado y se alarga, lo que pasó desde entonces queda como pausa, para que
+ * no cuente como fallos.
+ */
+export function withEnd(habit: Pick<Habit, 'pauses' | 'endsOn'>, endsOn: Day | null, today: Day): Pick<Habit, 'pauses' | 'endsOn'> {
+  const { endsOn: before, pauses } = habit;
+  if (before === null || !hasEnded(habit, today) || hasEnded({ endsOn }, today)) return { endsOn, pauses };
+  const from = addDays(before, 1);
+  return { endsOn, pauses: today > from ? [...pauses, { from, to: today }] : pauses };
+}
+
+/**
+ * Devuelve un predicado: ¿cuenta ese día para el hábito? Cuentan los días desde que empieza hasta que
+ * termina o se archiva. De los demás, y de los que pasó archivado antes de restaurarlo, solo cuentan los
  * marcados: suman, pero los demás no son fallos.
  */
 export function activeDays(habit: Habit, marks: Marks): (day: Day) => boolean {
@@ -143,7 +163,8 @@ export function isPending(habit: Habit, marks: Marks, day: Day, firstWeekday: We
     const period = periodOf(habit.scheduleType, day, firstWeekday);
     const missing = habit.timesPerPeriod - countIn(period, habit, marks);
     if (missing <= 0) return false;
-    const daysLeft = diffDays(day, period[period.length - 1]) + 1;
+    const last = period[period.length - 1];
+    const daysLeft = diffDays(day, hasEnded(habit, last) ? (habit.endsOn as Day) : last) + 1;
     return habit.scheduleType === 'weekly' || daysLeft <= missing + MONTHLY_SLACK_DAYS;
   }
   return isScheduled(habit, day);
@@ -179,6 +200,13 @@ function describeDays({ scheduleType, scheduleDays, timesPerPeriod }: Schedule, 
   const picked = orderedWeekdays(firstWeekday).filter((d) => scheduleDays.includes(d));
   if (picked.length === 1) return `los ${plural(weekdayNames[picked[0]])}`;
   return picked.map((d) => weekdayLetters[d]).join(', ') || 'ningún día';
+}
+
+/** 'del 11 ene al 30 jun de 2027', 'desde el…' o 'hasta el…'; vacío si empieza hoy y no termina. */
+export function describeDuration(start: Day | null, endsOn: Day | null, today: Day): string {
+  if (!start) return endsOn ? `hasta el ${shortDate(endsOn)}${describeYear(endsOn, today)}` : '';
+  if (!endsOn) return `desde el ${shortDate(start)}${describeYear(start, today)}`;
+  return `del ${shortDate(start)}${describeYear(start, endsOn)} al ${shortDate(endsOn)}${describeYear(endsOn, today)}`;
 }
 
 const plural = (weekday: string) => (weekday.endsWith('s') ? weekday : `${weekday}s`);

@@ -1,10 +1,10 @@
 import { dayOfMonth, firstEditableDay, weekdayNames, weekdayOf, type Day, type Weekday } from '@/domain/day';
-import { isMarked, isPaused, isScheduled, recoverableOn, recoveredOn, type Habit, type Marks } from '@/domain/habit';
+import { hasEnded, isMarked, isPaused, isScheduled, recoverableOn, recoveredOn, type Habit, type Marks } from '@/domain/habit';
 
 export type DayStatus = {
   marked: boolean;
   scheduled: boolean;
-  /** Dejarlo vacío no es un fallo, aunque se pueda marcar: aún no existía o estaba archivado. */
+  /** Dejarlo vacío no es un fallo, aunque se pueda marcar: aún no había empezado o estaba archivado. */
   excused: boolean;
   /** Día en que se cumplió, si está sin marcar porque se recuperó. */
   recovered: Day | null;
@@ -18,7 +18,8 @@ export type DayStatus = {
 /** Qué se puede hacer con un hábito un día concreto y cómo se lee en voz alta. */
 export function dayStatus(habit: Habit, day: Day, today: Day, marks: Marks, firstWeekday: Weekday): DayStatus {
   const marked = isMarked(marks, habit.id, day);
-  const scheduled = isScheduled(habit, day);
+  const ended = hasEnded(habit, day);
+  const scheduled = !ended && isScheduled(habit, day);
   const future = day > today;
   const locked = day < firstEditableDay(today);
   const excuse = day < habit.createdAt ? 'antes de empezar' : isPaused(habit, day) ? 'archivado' : undefined;
@@ -32,6 +33,7 @@ export function dayStatus(habit: Habit, day: Day, today: Day, marks: Marks, firs
     if (future) return 'día futuro';
     if (doneOn) return `recuperado el ${weekdayNames[weekdayOf(doneOn)]}`;
     if (recovers) return `no toca, puedes recuperar el ${weekdayNames[weekdayOf(recovers)]}`;
+    if (ended) return 'ya terminó';
     if (!scheduled) return 'no toca';
     return locked ? 'sin marcar' : (excuse ?? 'pendiente');
   }

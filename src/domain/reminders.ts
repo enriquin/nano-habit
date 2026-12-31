@@ -1,5 +1,5 @@
 import { addDays, atTime, dayOfMonth, toDay, weekdayNames, weekdayOf, type Day } from './day';
-import { daysOf, isFulfilled, isPaused, isPending, isPeriodic, isScheduled, periodOf, type Habit, type Marks } from './habit';
+import { daysOf, hasEnded, isFulfilled, isPaused, isPending, isPeriodic, isScheduled, periodOf, type Habit, type Marks } from './habit';
 import type { Settings } from './settings';
 
 /** `night` y `morning` son los avisos generales; `habit`, el de un hábito con hora propia. */
@@ -37,9 +37,23 @@ const isTimed = (habit: Habit): habit is TimedHabit => habit.reminderTime !== nu
 /** La misma entrada, solo con los hábitos que dependen de los avisos generales. */
 const generalOnly = <T extends Input>(input: T): T => ({ ...input, habits: input.habits.filter((habit) => !isTimed(habit)) });
 
-/** Último día de la semana o del mes en curso para un hábito semanal o mensual; `null` si no lo es. */
-function closingDay({ scheduleType }: Habit, day: Day, { firstWeekday }: Settings): Day | null {
-  return isPeriodic(scheduleType) ? (periodOf(scheduleType, day, firstWeekday).at(-1) as Day) : null;
+/**
+ * Último día para cumplir la semana o el mes en curso en un hábito semanal o mensual: el del periodo, o el del
+ * hábito si termina antes. `null` si no lo es.
+ */
+function closingDay(habit: Habit, day: Day, { firstWeekday }: Settings): Day | null {
+  if (!isPeriodic(habit.scheduleType)) return null;
+  const last = periodOf(habit.scheduleType, day, firstWeekday).at(-1) as Day;
+  return hasEnded(habit, last) ? habit.endsOn : last;
+}
+
+/** Primer día que ya no se planifica. Los días se cuentan desde que el hábito empieza, si aún no lo ha hecho. */
+const horizonOf = ({ createdAt }: Habit, today: Day, days: number): Day => addDays(createdAt > today ? createdAt : today, days);
+
+/** Los próximos `PLAN_DAYS` días, y otros tantos desde el inicio de cada hábito que está por empezar. */
+function plannedDays(habits: Habit[], today: Day): Day[] {
+  const starts = habits.filter(({ archivedAt, createdAt }) => archivedAt === null && createdAt > today).map(({ createdAt }) => createdAt);
+  return [...new Set([today, ...starts].flatMap((start) => Array.from({ length: PLAN_DAYS }, (_, i) => addDays(start, i))))].sort();
 }
 
 const hasMarks = ({ habits, marks }: Input, day: Day) => habits.some(({ id }) => daysOf(marks, id).has(day));
@@ -77,8 +91,9 @@ const idsOf = (habits: Habit[]) => habits.map(({ id }) => id);
 
 const namesOf = (habits: Habit[]) => habits.map(({ name }) => name).join(', ');
 
-/** 'Hoy termina la semana', 'Hoy termina el mes' o 'Hoy terminan la semana y el mes'. */
-function describeClosing(closing: Habit[]): string {
+/** 'Hoy termina la semana', 'Hoy termina el mes' o 'Hoy terminan la semana y el mes'. Otra cosa si lo que termina es un hábito. */
+function describeClosing(closing: Habit[], day: Day): string {
+  if (closing.some(({ endsOn }) => endsOn === day)) return 'Hoy se acaba el plazo';
   const weekly = closing.some(({ scheduleType }) => scheduleType === 'weekly');
   const monthly = closing.some(({ scheduleType }) => scheduleType === 'monthly');
   if (weekly && monthly) return 'Hoy terminan la semana y el mes';
@@ -131,17 +146,17 @@ function planGeneral(input: Input): Reminder[] {
   let missed = missedBefore(input, today);
 
   const reminders: Reminder[] = [];
-  for (let i = 0; i < PLAN_DAYS; i++) {
-    const day = addDays(today, i);
-    const { all, regular, closing } = dueOn(input, day);
-    const inWindow = i < REMINDER_DAYS;
+  for (const day of plannedDays(input.habits, today)) {
+    const { all, regular, closing: due } = dueOn(input, day);
+    const closing = due.filter((habit) => day < horizonOf(habit, today, PLAN_DAYS));
+    const inWindow = day < addDays(today, REMINDER_DAYS) || regular.some((habit) => day < horizonOf(habit, today, REMINDER_DAYS));
 
     // Con varios días en blanco se dice cuántos son; si no, qué hábitos fallaron por primera vez.
     const unmarked = inWindow && regular.length > 0 ? missed : 0;
     const slipped = inWindow && unmarked <= 1 ? slippedOn(input, day) : [];
     if (settings.morningEnabled && (unmarked > 0 || slipped.length > 0 || closing.length > 0)) {
       const at = atTime(day, settings.morningTime);
-      const ending = describeClosing(closing);
+      const ending = describeClosing(closing, day);
       const alsoClosing = closing.length > 0 && `${ending} y te falta: ${namesOf(closing)}`;
       if (slipped.length > 0) {
         reminders.push({
@@ -179,8 +194,8 @@ export const LAST_TIMED_BODY = 'Es el último aviso programado. Abre la app para
 function planTimed(input: Input): Reminder[] {
   if (!input.habits.some(isTimed)) return [];
   const today = toDay(input.now);
-  return Array.from({ length: PLAN_DAYS }, (_, i) => addDays(today, i)).flatMap((day) => {
-    const due = timedOn(input, day);
+  return plannedDays(input.habits.filter(isTimed), today).flatMap((day) => {
+    const due = timedOn(input, day).filter((habit) => day < horizonOf(habit, today, PLAN_DAYS));
     const slipped = slippedOn(input, day);
     return [...new Set(due.map(({ reminderTime }) => reminderTime))].map(
       (time): Reminder => {
@@ -204,12 +219,18 @@ function planTimed(input: Input): Reminder[] {
  * quedan los más próximos.
  */
 export function planReminders(input: Input, capacity: number): Reminder[] {
-  const reminders = [...planGeneral(generalOnly(input)), ...planTimed(input)]
+  const planned = [...planGeneral(generalOnly(input)), ...planTimed(input)]
     .filter(({ at }) => at > input.now)
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, capacity);
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+  const reminders = planned.slice(0, capacity);
 
-  // Los de hora propia no pueden cortarse sin más: el último dice cómo seguir recibiéndolos.
+  // Los de hora propia no pueden cortarse sin más: el último dice cómo seguir recibiéndolos. Si no hay más
+  // porque los hábitos terminan, no se corta nada.
+  const today = toDay(input.now);
+  const cut =
+    planned.slice(capacity).some(({ kind }) => kind === 'habit') ||
+    input.habits.some((habit) => isTimed(habit) && habit.archivedAt === null && !hasEnded(habit, horizonOf(habit, today, PLAN_DAYS)));
+  if (!cut) return reminders;
   const last = reminders.findLastIndex(({ kind }) => kind === 'habit');
   return reminders.map((reminder, i) => (i === last ? { ...reminder, body: LAST_TIMED_BODY } : reminder));
 }
@@ -254,7 +275,7 @@ function describeGeneral(input: CardInput): string {
   if (!allowed) return 'Permite las notificaciones en Ajustes para recibir el aviso';
   if (due.length === 0) return describeWait(input, pending.map((habit) => ({ ...habit, reminderTime: settings.nightTime })));
   if (atTime(today, settings.nightTime) <= now) return 'Todavía puedes marcarlo antes de medianoche';
-  if (closing.length > 0) return `${describeClosing(closing)}: si no lo marcas, te aviso ${at(input, settings.nightTime)}`;
+  if (closing.length > 0) return `${describeClosing(closing, today)}: si no lo marcas, te aviso ${at(input, settings.nightTime)}`;
   return `Si no marcas nada, te aviso ${at(input, settings.nightTime)}`;
 }
 

@@ -36,7 +36,10 @@ export const habits = sqliteTable('habit', {
   /** Hora 'HH:MM' de su propio aviso; nula si usa los avisos generales. */
   reminderTime: text('reminder_time'),
   sortOrder: integer('sort_order').notNull(),
+  /** Primer día que toca. */
   createdAt: text('created_at').notNull(),
+  /** Último día que toca; nulo si no termina. */
+  endsOn: text('ends_on'),
   archivedAt: text('archived_at'),
   pauses: pauses('pauses').notNull().default([]),
   groupId: integer('group_id').references(() => groups.id, { onDelete: 'set null' }),

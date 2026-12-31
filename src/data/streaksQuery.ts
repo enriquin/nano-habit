@@ -7,7 +7,7 @@ import type { Day, Weekday } from '../domain/day';
  *
  * 1. `slots`: los huecos que el hábito debía llenar (días previstos, o semanas o meses si es
  *    periódico) desde su primera marca, con `done`. Hoy, la semana y el mes en curso, y lo que
- *    coincide con una pausa, solo entran si están hechos.
+ *    coincide con una pausa o es posterior a su fin, solo entran si están hechos.
  * 2. `islands`: en una serie seguida de huecos hechos, el número de hueco menos el número de
  *    hecho es constante, así que esa resta identifica la serie.
  * 3. La racha actual es la serie que llega hasta el último hueco.
@@ -35,6 +35,9 @@ export const streaksQuery = (today: Day, firstWeekday: Weekday) => sql`
   pause AS (
     SELECT h.id AS habit_id, json_extract(p.value, '$.from') AS first_day, json_extract(p.value, '$.to') AS end_day
     FROM habit h, json_each(h.pauses) p
+    -- Desde que termina, como si estuviera archivado.
+    UNION ALL
+    SELECT id, date(ends_on, '+1 day'), '9999-12-31' FROM habit WHERE ends_on IS NOT NULL
   ),
   recovered AS (
     SELECT DISTINCT e.habit_id, e.covers AS day

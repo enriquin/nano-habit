@@ -3,9 +3,9 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useQuery, useRepository } from '@/data/hooks';
-import { formatLongDay, monthName, startOfMonth, toDay, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
+import { formatDate, formatLongDay, monthName, startOfMonth, toDay, weekdayLetters, weekdayOf, weekOf, type Day } from '@/domain/day';
 import { commonGroup, slotsOf } from '@/domain/groups';
-import { countIn, describeSchedule, isPeriodic, periodOf, progressOn } from '@/domain/habit';
+import { countIn, describeSchedule, hasEnded, isPeriodic, isUpcoming, periodOf, progressOn, type Habit } from '@/domain/habit';
 import { describeTonight } from '@/domain/reminders';
 import { describeHabitStreak } from '@/domain/stats';
 import { describeStreak, NO_STREAK, overallStreak } from '@/domain/streaks';
@@ -14,6 +14,7 @@ import { useExactReminders, useOpenedReminder, useReminderPermission } from '@/p
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { DayPager } from '@/ui/DayPager';
+import { EndedHabit } from '@/ui/EndedHabit';
 import { GroupCard } from '@/ui/GroupCard';
 import { HabitCard } from '@/ui/HabitCard';
 import { HabitGrid } from '@/ui/HabitGrid';
@@ -21,6 +22,7 @@ import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
+import { Row, Section } from '@/ui/SettingsList';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useMark } from '@/ui/useMark';
@@ -40,8 +42,8 @@ export default function TodayScreen() {
   const permission = useReminderPermission();
   const exact = useExactReminders();
   const crashReports = useCrashReports();
-  const { habits, groups, all, marks, streaks, settings } = useQuery((r) => ({
-    habits: r.activeHabits(),
+  const { active, groups, all, marks, streaks, settings } = useQuery((r) => ({
+    active: r.activeHabits(),
     groups: r.groups(),
     all: r.allHabits(),
     streaks: r.streaks(today),
@@ -50,6 +52,10 @@ export default function TodayScreen() {
   }));
 
   const { firstWeekday, todayView } = settings;
+  // Los que aún no han empezado van aparte. Los terminados siguen en la lista hasta que se decide qué hacer con ellos.
+  const habits = active.filter((habit) => !isUpcoming(habit, marks, today));
+  const upcoming = active.filter((habit) => isUpcoming(habit, marks, today)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const ended = active.filter((habit): habit is Habit & { endsOn: Day } => hasEnded(habit, today));
   const slots = slotsOf(habits, groups);
   const icons = todayView === 'icons';
   const week = weekOf(selected, firstWeekday);
@@ -103,13 +109,16 @@ export default function TodayScreen() {
         <IconButton filled icon="plus" label="Nuevo hábito" onPress={() => router.push('/habit/new')} />
       </View>
 
-      {habits.length === 0 ? (
+      {ended.map((habit) => (
+        <EndedHabit key={habit.id} habit={habit} today={today} firstWeekday={firstWeekday} />
+      ))}
+      {active.length === 0 ? (
         <Card>
           <Text variant="strong">Todavía no tienes hábitos</Text>
           <Text color="textMuted">Crea el primero y marca cada día que lo cumplas.</Text>
           <Button title="Crear mi primer hábito" onPress={() => router.push('/habit/new')} />
         </Card>
-      ) : (
+      ) : habits.length > 0 ? (
         <>
           <Card>
             <View style={styles.summary}>
@@ -187,7 +196,7 @@ export default function TodayScreen() {
               })}
             </>
           )}
-          {(habits.length > 1 || groups.length > 0) && (
+          {(active.length > 1 || groups.length > 0) && (
             <Pressable accessibilityRole="button" onPress={() => router.push('/order')} style={styles.arrange}>
               <Text variant="strong" color="accentText">
                 Ordenar y agrupar
@@ -227,6 +236,13 @@ export default function TodayScreen() {
           )}
           {confirmation}
         </>
+      ) : null}
+      {upcoming.length > 0 && (
+        <Section title="Próximos">
+          {upcoming.map(({ id, name, createdAt }) => (
+            <Row key={id} label={name} value={`Empieza el ${formatDate(createdAt)}`} onPress={() => edit(id)} />
+          ))}
+        </Section>
       )}
     </Screen>
   );

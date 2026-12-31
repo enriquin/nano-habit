@@ -67,7 +67,7 @@ docs/
 
 ```
 Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_period,
-         reminder_time, sort_order, created_at, archived_at, pauses, group_id)
+         reminder_time, sort_order, created_at, ends_on, archived_at, pauses, group_id)
 Group   (id, name, icon, color)                          -- tabla habit_group
 Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note, covers)   -- UNIQUE(habit_id, day)
 Setting (key, value)
@@ -281,6 +281,7 @@ cambiar una regla no afecta a las pantallas.
 | Recuperar un día | Solo en hábitos de días concretos. Un fallo se recupera marcando, tras confirmarlo, un día posterior que no toca, hasta el primer día de la semana siguiente. Cada marca recupera uno, el más antiguo, y lo guarda en `covers`: el fallo cuenta como cumplido, pero la marca sigue en su día real. Al quitarla vuelve a ser un fallo, y también si al cambiar la frecuencia el día de la marca pasa a tocar: una marca no cuenta dos veces. Desde el widget no se puede recuperar ni quitar, porque un toque no pregunta |
 | Racha, hábito semanal | Semanas seguidas que llegan al mínimo. La semana empieza en el día elegido en Ajustes |
 | Racha, hábito mensual | Meses naturales seguidos que llegan al mínimo |
+| Fechas de inicio y fin | Opcionales. El inicio se guarda en `created_at`, que siempre fue el primer día que cuenta: así, las versiones anteriores también lo respetan al importar una copia. El fin, en `ends_on`, y ese día aún toca. Hasta que empieza, el hábito sale solo en «Próximos» de Hoy, y una vez empezado su inicio ya no cambia. Al terminar deja de pedirse y de avisar, sale del widget y Hoy pregunta si archivarlo o alargarlo: hasta que se conteste sigue en la lista, para poder marcar los últimos días. Lo que pasa desde el fin hasta que se alarga queda como pausa. Restaurar uno ya terminado le quita el fin |
 | Tiempo archivado | No rompe la racha ni baja el cumplimiento: ni esos días, ni en la racha las semanas o meses que los contienen. Si se marcan, suman |
 | Racha rota | En Hoy, el hábito dice cuánto ha cumplido últimamente, sin contar lo que está en curso: los días que tocaban de los últimos 21, o las últimas 12 semanas o 12 meses. La racha se rompe igual |
 | Racha general | Días seguidos con alguna marca. Un día vacío solo la rompe si se incumplió algo |

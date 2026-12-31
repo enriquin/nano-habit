@@ -8,7 +8,7 @@ import { activeDays, countIn, daysOf, isFulfilled, isPaused, isPeriodic, isSched
  *   ni suman ni rompen, y un fallo recuperado otro día cuenta como marcado.
  * - Hábito semanal o mensual: semanas o meses seguidos que llegan a su mínimo de veces.
  * - Lo que aún se puede cumplir (hoy, o la semana o el mes en curso) nunca rompe la racha.
- * - El tiempo que pasó archivado tampoco: ni esos días, ni las semanas o meses que los contienen.
+ * - El tiempo que pasó archivado, o desde que terminó, tampoco: ni esos días, ni las semanas o meses que los contienen.
  */
 export type Streak = { current: number; best: number };
 

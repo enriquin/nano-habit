@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@/data/hooks';
 import { weekdayNames } from '@/domain/day';
 import { slotsOf } from '@/domain/groups';
-import type { Habit } from '@/domain/habit';
+import { isUpcoming, type Habit } from '@/domain/habit';
 import { bestWeekday, compliance, heatmap, monthRange, rate, sumCompliance, type Compliance } from '@/domain/stats';
 import { NO_STREAK, overallStreak, streakUnit, type Streak } from '@/domain/streaks';
 import { Card } from '@/ui/Card';
@@ -63,6 +63,7 @@ export default function StatsScreen() {
     );
   }
 
+  const shown = habits.filter((habit) => habit.archivedAt === null && !isUpcoming(habit, marks, today));
   const header = (
     <>
       <Text variant="title">Estadísticas</Text>
@@ -74,7 +75,7 @@ export default function StatsScreen() {
     return (
       <Screen>
         {header}
-        <HistoryGrid habits={habits.filter(({ archivedAt }) => archivedAt === null)} groups={groups} marks={marks} today={today} />
+        <HistoryGrid habits={shown} groups={groups} marks={marks} today={today} />
       </Screen>
     );
   }
@@ -83,7 +84,7 @@ export default function StatsScreen() {
   const results = new Map(habits.map((habit) => [habit.id, compliance(habit, marks, today, firstWeekday, weeks)]));
   const resultOf = (...members: Habit[]) => sumCompliance(members.map(({ id }) => results.get(id)!));
   // En el orden de Hoy, y no por cumplimiento: así nada cambia de sitio al cambiar de periodo.
-  const slots = slotsOf(habits.filter(({ archivedAt }) => archivedAt === null), groups);
+  const slots = slotsOf(shown, groups);
   const line = (habit: Habit) => (
     <HabitLine key={habit.id} habit={habit} result={resultOf(habit)} streak={streaks.get(habit.id) ?? NO_STREAK} />
   );

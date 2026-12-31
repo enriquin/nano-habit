@@ -1,0 +1,1 @@
+ALTER TABLE `habit` ADD `ends_on` text;

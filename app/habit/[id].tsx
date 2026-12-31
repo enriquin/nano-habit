@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useQuery, useRepository } from '@/data/hooks';
+import { isUpcoming } from '@/domain/habit';
 import { HabitWizard } from '@/ui/HabitWizard';
 import { Sheet } from '@/ui/Sheet';
 import { useToday } from '@/ui/useToday';
@@ -12,6 +13,7 @@ export default function EditHabitScreen() {
   const repository = useRepository();
   const habit = useQuery((r) => r.habit(id));
   const { firstWeekday } = useQuery((r) => r.settings());
+  const marks = useQuery((r) => r.marks());
   const today = useToday();
   const [archiving, setArchiving] = useState(false);
 
@@ -20,18 +22,22 @@ export default function EditHabitScreen() {
 
   if (!habit) return <Redirect href="/" />;
 
-  const { name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime } = habit;
+  const { name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime, endsOn } = habit;
+  const started = !isUpcoming(habit, marks, today);
   return (
     <>
       <HabitWizard
         title="Editar hábito"
         heading="¿Qué quieres cambiar?"
         submitLabel="Guardar cambios"
-        initial={{ name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime }}
+        initial={{ name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime, endsOn }}
+        initialStart={habit.createdAt}
+        started={started}
+        today={today}
         firstWeekday={firstWeekday}
         onCancel={leave}
-        onSubmit={(draft) => {
-          repository.updateHabit(id, draft);
+        onSubmit={(draft, start) => {
+          repository.updateHabit(id, draft, today, started ? undefined : (start ?? today));
           leave();
         }}
         onArchive={() => setArchiving(true)}

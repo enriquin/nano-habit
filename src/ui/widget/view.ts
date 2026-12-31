@@ -1,7 +1,7 @@
 import type { Repository } from '@/data/repository';
 import type { Day } from '@/domain/day';
 import { slotsOf, type Slot } from '@/domain/groups';
-import { isRecovery, progressOn, type Marks } from '@/domain/habit';
+import { hasEnded, isRecovery, isUpcoming, progressOn, type Marks } from '@/domain/habit';
 import type { ThemePreference } from '@/domain/settings';
 import { overallStreak, streakUnit } from '@/domain/streaks';
 
@@ -26,10 +26,14 @@ export type WidgetCell = {
 };
 
 /** Todo lo que enseña el widget, sin saber aún en qué tamaño ni con qué colores. */
-export type WidgetView = { theme: ThemePreference; done: number; total: number; streak: string; cells: WidgetCell[] };
+export type WidgetView = { theme: ThemePreference; done: number; total: number; streak: string; cells: WidgetCell[]; /** Hay hábitos, pero han terminado o aún no han empezado. */ idle?: boolean };
+
+/** Los que ya han empezado y no han terminado: lo demás se atiende en la app. */
+export const currentHabits = (repository: Repository, day: Day) =>
+  repository.activeHabits().filter((habit) => !isUpcoming(habit, repository.marks(), day) && !hasEnded(habit, day));
 
 export function widgetView(repository: Repository, today: Day): WidgetView {
-  const habits = repository.activeHabits();
+  const habits = currentHabits(repository, today);
   const marks = repository.marks();
   const { firstWeekday, theme } = repository.settings();
   const { done, total } = progressOn(habits, marks, today, firstWeekday);
@@ -39,6 +43,7 @@ export function widgetView(repository: Repository, today: Day): WidgetView {
     done,
     total,
     streak: current === 0 ? '' : `${current} ${streakUnit(current, 'daily')} en racha`,
+    ...(habits.length === 0 && repository.activeHabits().length > 0 && { idle: true }),
     cells: slotsOf(habits, repository.groups()).map((slot) => cellOf(slot, marks, today, firstWeekday)),
   };
 }

@@ -28,12 +28,14 @@ export function Section({ title, note, children }: { title: string; note?: strin
   );
 }
 
-export function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
+/** Sin `onPress` solo informa. */
+export function Row({ label, value, onPress }: { label: string; value?: string; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={value ? `${label}: ${value}` : label}
+      disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Text style={styles.fill}>{label}</Text>
@@ -42,7 +44,7 @@ export function Row({ label, value, onPress }: { label: string; value?: string; 
           {value}
         </Text>
       )}
-      <Icon name="chevron" size={18} color={colors.textMuted} />
+      {onPress && <Icon name="chevron" size={18} color={colors.textMuted} />}
     </Pressable>
   );
 }
