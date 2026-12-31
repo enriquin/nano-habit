@@ -17,6 +17,14 @@ export const FIRST_VERSION = '1.0.0';
  */
 export const releases: Release[] = [
   {
+    version: '1.3.0',
+    changes: [
+      'Pon fecha de inicio y de fin a tus hábitos, si quieres. Al terminar, la app te pregunta si archivarlos o alargarlos.',
+      '¿Se te ha pasado un día? En los hábitos de días concretos puedes recuperarlo otro día de esa semana o el primero de la siguiente.',
+      'En Estadísticas, los hábitos de cada grupo salen juntos, con el cumplimiento del grupo, y todo sigue el mismo orden que en Hoy.',
+    ],
+  },
+  {
     version: '1.2.0',
     changes: [
       { text: 'Nuevo widget para la pantalla de inicio y la de bloqueo: tu progreso de hoy, lo que te falta y tu racha.', only: 'ios' },
