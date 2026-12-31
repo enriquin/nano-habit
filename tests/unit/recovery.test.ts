@@ -46,6 +46,14 @@ describe('qué se puede recuperar', () => {
     expect(recoverableOn(habit(), marks(), TODAY, 1)).toBeNull();
     expect(recoverableOn(habit({ scheduleType: 'weekly' }), marks(), TODAY, 1)).toBeNull();
   });
+
+  it('nada si el hábito no lo permite, pero lo ya recuperado sigue contando', () => {
+    const strict = { ...lmj, recoverable: false };
+    expect(recoverableOn(strict, missed, TODAY, 1)).toBeNull();
+    expect(describeHabitStreak(strict, missed, habitStreak(strict, missed, TODAY, 1), TODAY, 1)).not.toMatch(/recuperar/);
+    expect(habitStreak(strict, recovered, TODAY, 1)).toEqual(habitStreak(lmj, recovered, TODAY, 1));
+    expect(compliance(strict, recovered, TODAY, 1, 1)).toEqual(compliance(lmj, recovered, TODAY, 1, 1));
+  });
 });
 
 describe('lo recuperado', () => {

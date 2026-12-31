@@ -1,0 +1,1 @@
+ALTER TABLE `habit` ADD `recoverable` integer DEFAULT true NOT NULL;

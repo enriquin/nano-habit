@@ -29,4 +29,5 @@ export const emptyDraft: HabitDraft = {
   timesPerPeriod: 1,
   reminderTime: null,
   endsOn: null,
+  recoverable: true,
 };

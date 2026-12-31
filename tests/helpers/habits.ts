@@ -10,6 +10,7 @@ export const draft = (changes: Partial<HabitDraft> = {}): HabitDraft => ({
   timesPerPeriod: 3,
   reminderTime: null,
   endsOn: null,
+  recoverable: true,
   ...changes,
 });
 

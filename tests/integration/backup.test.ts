@@ -13,7 +13,7 @@ const TODAY = '2026-12-24';
 async function populated() {
   const { repository } = await openTestRepository();
   const daily = repository.createHabit(draft({ endsOn: '2027-06-30' }), TODAY);
-  const days = repository.createHabit(draft({ name: 'Correr', scheduleType: 'days', scheduleDays: [1, 5], reminderTime: '14:30' }), TODAY);
+  const days = repository.createHabit(draft({ name: 'Correr', scheduleType: 'days', scheduleDays: [1, 5], reminderTime: '14:30', recoverable: false }), TODAY);
   // Más filas de las que caben en una sola inserción.
   for (let i = 0; i < 700; i++) repository.toggleMark(daily, addDays(TODAY, -i));
   repository.toggleMark(days, TODAY);
@@ -37,6 +37,7 @@ it('exportar, reinstalar e importar deja exactamente los mismos datos', async ()
   expect(fresh.exportData()).toEqual(original.exportData());
   expect(fresh.allHabits().map(({ reminderTime }) => reminderTime)).toEqual([null, '14:30']);
   expect(fresh.allHabits().map(({ endsOn }) => endsOn)).toEqual(['2027-06-30', null]);
+  expect(fresh.allHabits().map(({ recoverable }) => recoverable)).toEqual([true, false]);
   expect(fresh.streaks(TODAY)).toEqual(original.streaks(TODAY));
   // Y se puede seguir trabajando: el siguiente hábito no choca con los importados.
   const id = fresh.createHabit(draft({ name: 'Nuevo' }), TODAY);

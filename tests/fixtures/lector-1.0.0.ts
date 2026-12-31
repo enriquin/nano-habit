@@ -6,7 +6,7 @@ import { isValidDay, isValidTime, type Day } from '@/domain/day';
 import { isValidName, isValidSchedule, type Habit as CurrentHabit, type Pause } from '@/domain/habit';
 import { parseSettings, type Settings } from '@/domain/settings';
 
-type Habit = Omit<CurrentHabit, 'groupId' | 'endsOn'>;
+type Habit = Omit<CurrentHabit, 'groupId' | 'endsOn' | 'recoverable'>;
 
 export type Entry = { habitId: number; day: Day; value: number; note: string | null };
 

@@ -67,7 +67,7 @@ docs/
 
 ```
 Habit   (id, name, icon, color, schedule_type, schedule_days, times_per_period,
-         reminder_time, sort_order, created_at, ends_on, archived_at, pauses, group_id)
+         reminder_time, recoverable, sort_order, created_at, ends_on, archived_at, pauses, group_id)
 Group   (id, name, icon, color)                          -- tabla habit_group
 Entry   (habit_id, day TEXT 'YYYY-MM-DD', value, note, covers)   -- UNIQUE(habit_id, day)
 Setting (key, value)
@@ -278,7 +278,7 @@ cambiar una regla no afecta a las pantallas.
 | Tipo de hábito | Solo sí/no (`value` queda en el esquema por si se amplía) |
 | Periodicidad | Diaria, días concretos, semanal (mínimo de 1 a 6 veces) y mensual (mínimo de 1 a 20) |
 | Racha, hábito diario o de días concretos | Días previstos seguidos con marca; los días que no tocan ni suman ni rompen |
-| Recuperar un día | Solo en hábitos de días concretos. Un fallo se recupera marcando, tras confirmarlo, un día posterior que no toca, hasta el primer día de la semana siguiente. Cada marca recupera uno, el más antiguo, y lo guarda en `covers`: el fallo cuenta como cumplido, pero la marca sigue en su día real. Al quitarla vuelve a ser un fallo, y también si al cambiar la frecuencia el día de la marca pasa a tocar: una marca no cuenta dos veces. Desde el widget no se puede recuperar ni quitar, porque un toque no pregunta |
+| Recuperar un día | Solo en hábitos de días concretos, y si el hábito lo permite (`recoverable`, activado de entrada). Al quitarlo no se ofrece más, pero lo ya recuperado sigue contando. Un fallo se recupera marcando, tras confirmarlo, un día posterior que no toca, hasta el primer día de la semana siguiente. Cada marca recupera uno, el más antiguo, y lo guarda en `covers`: el fallo cuenta como cumplido, pero la marca sigue en su día real. Al quitarla vuelve a ser un fallo, y también si al cambiar la frecuencia el día de la marca pasa a tocar: una marca no cuenta dos veces. Desde el widget no se puede recuperar ni quitar, porque un toque no pregunta |
 | Racha, hábito semanal | Semanas seguidas que llegan al mínimo. La semana empieza en el día elegido en Ajustes |
 | Racha, hábito mensual | Meses naturales seguidos que llegan al mínimo |
 | Fechas de inicio y fin | Opcionales. El inicio se guarda en `created_at`, que siempre fue el primer día que cuenta: así, las versiones anteriores también lo respetan al importar una copia. El fin, en `ends_on`, y ese día aún toca. Hasta que empieza, el hábito sale solo en «Próximos» de Hoy, y una vez empezado su inicio ya no cambia. Al terminar deja de pedirse y de avisar, sale del widget y Hoy pregunta si archivarlo o alargarlo: hasta que se conteste sigue en la lista, para poder marcar los últimos días. Lo que pasa desde el fin hasta que se alarga queda como pausa. Restaurar uno ya terminado le quita el fin |

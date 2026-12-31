@@ -388,6 +388,36 @@ describe('recuperar un día', () => {
     expect(screen.getByLabelText('Lectura, miércoles 23, no toca')).toBeDisabled();
   });
 
+  it('se puede quitar al editar el hábito, sin perder lo ya recuperado', async () => {
+    const { repository, id } = await setup();
+    repository.toggleMark(id, '2026-12-23', '2026-12-22');
+    await renderApp(repository, `/habit/${id}`);
+    await pressButton('Continuar');
+    await fireEvent(screen.getByRole('switch', { name: 'Recuperar días fallados' }), 'valueChange', false);
+    await pressButton('Guardar cambios');
+    expect(repository.habit(id)?.recoverable).toBe(false);
+    expect(await screen.findByLabelText('Lectura, martes 22, recuperado el miércoles')).toBeOnTheScreen();
+
+    // Al quitar la marca, el martes vuelve a ser un fallo y ya no se ofrece.
+    await press('Lectura, miércoles 23, hecho');
+    expect(screen.getByLabelText('Lectura, martes 22, pendiente')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Lectura, miércoles 23, no toca')).toBeDisabled();
+    expect(screen.queryByText(/Puedes recuperar/)).toBeNull();
+  });
+
+  it('solo se pregunta en los hábitos de días concretos, y de entrada se puede', async () => {
+    const { repository } = await openTestRepository();
+    await renderApp(repository, '/habit/new');
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Piscina');
+    await pressButton('Continuar');
+    expect(screen.queryByRole('switch', { name: 'Recuperar días fallados' })).toBeNull();
+    await press(/^Días concretos/);
+    expect(screen.getByRole('switch', { name: 'Recuperar días fallados' })).toBeChecked();
+    await fireEvent(screen.getByRole('switch', { name: 'Recuperar días fallados' }), 'valueChange', false);
+    await pressButton('Crear hábito');
+    expect(repository.activeHabits()).toMatchObject([{ name: 'Piscina', recoverable: false }]);
+  });
+
   it('también en la vista de iconos', async () => {
     const { repository, id } = await setup();
     repository.updateSettings({ todayView: 'icons' });

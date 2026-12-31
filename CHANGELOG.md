@@ -5,6 +5,8 @@ aprueba cada versión está en [CLAUDE.md](CLAUDE.md).
 
 ## Sin publicar
 
+- En los hábitos de días concretos puedes elegir, al crearlos o editarlos, si se pueden recuperar los días fallados. De entrada se puede, como hasta ahora. Si lo quitas, lo que ya recuperaste se conserva.
+
 ## 1.3.0
 
 - Al crear o editar un hábito puedes ponerle, si quieres, una fecha de inicio y una de fin. Hasta que empieza sale en «Próximos», al final de Hoy, sin avisos ni fallos. Cuando termina, la app te pregunta si archivarlo o alargarlo.

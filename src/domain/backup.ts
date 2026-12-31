@@ -132,6 +132,8 @@ function parseHabit(raw: unknown): Habit {
         groupId: isId(raw.groupId) ? raw.groupId : null,
         // Hasta la 1.2.0 no tenían fecha de fin. Si no vale, el hábito se conserva sin ella.
         endsOn: isValidDay(raw.endsOn) && raw.endsOn >= createdAt ? raw.endsOn : null,
+        // Hasta la 1.3.0 se podía recuperar en todos.
+        recoverable: raw.recoverable !== false,
         pauses: pauses.map(({ from, to }) => ({ from, to })),
         timesPerPeriod: timesPerPeriod as number,
         sortOrder: sortOrder as number,

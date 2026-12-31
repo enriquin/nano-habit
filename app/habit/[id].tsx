@@ -22,7 +22,7 @@ export default function EditHabitScreen() {
 
   if (!habit) return <Redirect href="/" />;
 
-  const { name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime, endsOn } = habit;
+  const { name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime, endsOn, recoverable } = habit;
   const started = !isUpcoming(habit, marks, today);
   return (
     <>
@@ -30,7 +30,7 @@ export default function EditHabitScreen() {
         title="Editar hábito"
         heading="¿Qué quieres cambiar?"
         submitLabel="Guardar cambios"
-        initial={{ name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime, endsOn }}
+        initial={{ name, icon, color, scheduleType, scheduleDays, timesPerPeriod, reminderTime, endsOn, recoverable }}
         initialStart={habit.createdAt}
         started={started}
         today={today}

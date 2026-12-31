@@ -8,7 +8,7 @@ const data: BackupData = {
   groups: [{ id: 3, name: 'Deporte', icon: 'dumbbell', color: '#FFA24C' }],
   habits: [
     habit({ id: 1, name: 'Leer; "mucho"', reminderTime: '08:30', endsOn: '2027-06-30' }),
-    habit({ id: 7, name: 'Correr', groupId: 3, scheduleType: 'days', scheduleDays: [1, 3], archivedAt: '2026-12-20', pauses: [{ from: '2026-12-03', to: '2026-12-10' }] }),
+    habit({ id: 7, name: 'Correr', groupId: 3, scheduleType: 'days', scheduleDays: [1, 3], recoverable: false, archivedAt: '2026-12-20', pauses: [{ from: '2026-12-03', to: '2026-12-10' }] }),
   ],
   entries: [
     { habitId: 7, day: '2026-12-02', value: 1, note: null, covers: '2026-11-30' },
@@ -71,11 +71,12 @@ it('lee las copias de la versión 1, con otro nombre para las veces', () => {
     delete item.reminderTime;
     delete item.pauses;
     delete item.endsOn;
+    delete item.recoverable;
   }
   // Entonces los hábitos no tenían hora propia ni pausas.
   expect(parseBackup(JSON.stringify(raw))).toEqual({
     ...data,
-    habits: data.habits.map((item) => ({ ...item, reminderTime: null, pauses: [], endsOn: null })),
+    habits: data.habits.map((item) => ({ ...item, reminderTime: null, pauses: [], endsOn: null, recoverable: true })),
   });
 });
 
@@ -121,6 +122,12 @@ it.each(['2026-02-30', '2026-11-30', 7])('si la fecha de fin no vale (%s), conse
   expect(parseBackup(JSON.stringify(raw)).habits[0]).toEqual({ ...data.habits[0], endsOn: null });
 });
 
+it.each([undefined, null, 'no', 0])('si la copia no dice si se puede recuperar (%s), como las de la 1.3.0, se puede', (recoverable) => {
+  const raw = JSON.parse(toJson(data, now));
+  for (const item of raw.habits) item.recoverable = recoverable;
+  expect(parseBackup(JSON.stringify(raw))).toEqual({ ...data, habits: data.habits.map((item) => ({ ...item, recoverable: true })) });
+});
+
 it('un hábito que aún no ha empezado conserva su inicio, también al leerlo con la 1.0.0', () => {
   const file = toJson({ ...data, habits: [habit({ createdAt: '2027-01-11' })], entries: [] }, now);
   expect(parseBackup(file).habits[0].createdAt).toBe('2027-01-11');
@@ -147,7 +154,7 @@ it('la 1.0.0 puede leer lo que exporta esta versión, con todos los hábitos y m
   raw.habits[0].campoNuevo = 1;
   const { habits, entries } = parseWith100(JSON.stringify(raw));
   expect({ habits, entries }).toEqual({
-    habits: data.habits.map(({ groupId: _, endsOn: __, ...item }) => item),
+    habits: data.habits.map(({ groupId: _, endsOn: __, recoverable: ___, ...item }) => item),
     entries: data.entries.map(({ covers: _, ...item }) => item),
   });
 });

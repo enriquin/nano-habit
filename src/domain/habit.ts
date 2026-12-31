@@ -18,6 +18,8 @@ export type HabitDraft = {
   reminderTime: string | null;
   /** Último día que toca, o `null` si no termina. */
   endsOn: Day | null;
+  /** ¿Se puede recuperar otro día un fallo? Solo se usa con días concretos. */
+  recoverable: boolean;
 };
 
 /** Días en que un hábito estuvo archivado: desde `from` hasta la víspera de `to`, cuando se restauró. */
@@ -137,10 +139,11 @@ export const periodOf = (type: PeriodType, day: Day, firstWeekday: Weekday): Day
 /**
  * Fallo que se recuperaría marcando `day`, o `null` si no hay ninguno. Solo se recupera en un día que no toca,
  * después del fallo y hasta el primer día de la semana siguiente. Si hay varios, el más antiguo.
+ * Si el hábito no lo permite, ninguno; lo que ya se recuperó sigue contando.
  */
 export function recoverableOn(habit: Habit, marks: Marks, day: Day, firstWeekday: Weekday): Day | null {
   const isActive = activeDays(habit, marks);
-  if (isScheduled(habit, day) || isMarked(marks, habit.id, day) || !isActive(day)) return null;
+  if (!habit.recoverable || isScheduled(habit, day) || isMarked(marks, habit.id, day) || !isActive(day)) return null;
   for (let missed = startOfWeek(addDays(day, -1), firstWeekday); missed < day; missed = addDays(missed, 1)) {
     if (isActive(missed) && isScheduled(habit, missed) && !isFulfilled(habit, marks, missed)) return missed;
   }

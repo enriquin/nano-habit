@@ -23,7 +23,7 @@ it('actualizar desde la primera versión conserva hábitos, marcas y ajustes', a
   await migrate(db);
   await migrate(db); // Repetirla no hace nada.
   const repository = new Repository(db);
-  expect(repository.allHabits()).toMatchObject([{ name: 'Leer', scheduleType: 'weekly', scheduleDays: [1, 3, 5], timesPerPeriod: 4, pauses: [] }]);
+  expect(repository.allHabits()).toMatchObject([{ name: 'Leer', scheduleType: 'weekly', scheduleDays: [1, 3, 5], timesPerPeriod: 4, pauses: [], recoverable: true }]);
   expect(repository.marks().get(1)).toEqual(new Set(['2026-12-22']));
   expect(repository.settings().theme).toBe('dark');
 });

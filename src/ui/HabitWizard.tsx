@@ -177,7 +177,7 @@ const reminderDetail: Record<ScheduleType, string> = {
 function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekday: Weekday }) {
   const [editingTime, setEditingTime] = useState(false);
   const { colors } = useTheme();
-  const { scheduleType, scheduleDays, timesPerPeriod, reminderTime } = draft;
+  const { scheduleType, scheduleDays, timesPerPeriod, reminderTime, recoverable } = draft;
   return (
     <>
       <Text variant="heading">¿Con qué frecuencia?</Text>
@@ -260,7 +260,17 @@ function ScheduleStep({ draft, update, firstWeekday }: StepProps & { firstWeekda
           />
         </View>
       )}
-      <View style={[styles.reminder, { backgroundColor: colors.surface }]}>
+      {scheduleType === 'days' && (
+        <View style={[styles.switch, { backgroundColor: colors.surface }]}>
+          <SwitchRow
+            label="Recuperar días fallados"
+            detail="Si fallas un día, puedes hacerlo otro que no toque, hasta el primero de la semana siguiente"
+            value={recoverable}
+            onChange={(on) => update({ recoverable: on })}
+          />
+        </View>
+      )}
+      <View style={[styles.switch, { backgroundColor: colors.surface }]}>
         <SwitchRow
           label="Recordatorio"
           detail={reminderDetail[scheduleType]}
@@ -368,7 +378,7 @@ const styles = StyleSheet.create({
   day: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   times: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   timesValue: { width: 28, textAlign: 'center', fontSize: 22 },
-  reminder: { borderRadius: 16, overflow: 'hidden' },
+  switch: { borderRadius: 16, overflow: 'hidden' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

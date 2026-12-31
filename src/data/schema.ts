@@ -35,6 +35,8 @@ export const habits = sqliteTable('habit', {
   timesPerPeriod: integer('times_per_period').notNull(),
   /** Hora 'HH:MM' de su propio aviso; nula si usa los avisos generales. */
   reminderTime: text('reminder_time'),
+  /** ¿Se puede recuperar otro día un fallo? Solo se usa con días concretos. */
+  recoverable: integer('recoverable', { mode: 'boolean' }).notNull().default(true),
   sortOrder: integer('sort_order').notNull(),
   /** Primer día que toca. */
   createdAt: text('created_at').notNull(),
